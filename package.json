@@ -1,0 +1,49 @@
+{
+  "name": "agropontos",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Confere o perímetro de uma matrícula rural e exporta para SIG",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "dev": "vite",
+    "dev:server": "node --watch --env-file-if-exists=.env src/server/main.ts",
+    "build": "vite build && vite build --ssr src/server/main.ts --outDir dist/server --emptyOutDir",
+    "build:demo": "vite build --mode demo --outDir dist/demo",
+    "start": "node --env-file-if-exists=.env dist/server/main.js",
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint --deny-warnings src scripts tests",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "fixtures": "node scripts/fixtures/build.ts",
+    "record": "node --env-file-if-exists=.env scripts/record.ts"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.24.0",
+    "@hono/node-server": "^2.1.13",
+    "hono": "^5.0.5",
+    "maplibre-gl": "^6.23.1",
+    "pdfjs-dist": "^6.5.438",
+    "proj4": "^2.23.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zod": "^4.6.7",
+    "zustand": "^5.1.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "fast-check": "^5.0.1",
+    "oxlint": "^1.99.0",
+    "pdf-lib": "^1.17.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
+  }
+}
