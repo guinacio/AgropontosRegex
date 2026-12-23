@@ -4,6 +4,8 @@ Open a scanned Brazilian land registry page (*matrícula*), see the plot it desc
 
 ![A page on the left with one doubtful digit, the plot, the checks and the table of vertices on the right](docs/screenshot.png)
 
+**[Try the demo](https://guinacio.github.io/AgropontosRegex/)** with the fictitious documents, in the browser. Reading your own pages needs the local app below.
+
 The interface is in Portuguese, with English one click away. The documents in the screenshot and in `fixtures/` are fictitious.
 
 ## What it does
