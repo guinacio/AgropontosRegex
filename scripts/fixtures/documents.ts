@@ -64,7 +64,7 @@ async function utmProse(): Promise<{ sheet: Sheet; reading: RawReading; truth: T
   const dist = ring.map((p, i) => n2(distance(p, next(ring, i))))
   const neighbour = (i: number) => AURELIA_NEIGHBOURS.findLast(([from]) => from <= i)!
 
-  const s = await Sheet.open({ title: 'Matrícula 12.408 (fictícia)' })
+  const s = await Sheet.open({ title: 'Matrícula 12.408 (fictícia)', margin: 54, size: 12.6, leading: 1.66 })
   s.paragraph('**REGISTRO DE IMÓVEIS DA COMARCA DE VALE DO IPÊ, MG**', { align: 'center' })
   s.paragraph('Livro nº 2, Registro Geral', { align: 'center' })
   s.rule()
@@ -269,7 +269,7 @@ async function rumos1978(): Promise<Fixture> {
     ['48° NE', 48, '388,00', 'a estrada de Vila Nova', 'road'],
     ['81° SE', 99, '472,50', 'a estrada de Vila Nova', 'road'],
   ]
-  const s = await Sheet.open({ title: 'Transcrição de 1978 (fictícia)', typewriter: true, size: 10.4, leading: 1.75 })
+  const s = await Sheet.open({ title: 'Transcrição de 1978 (fictícia)', typewriter: true, size: 11.4, leading: 1.75 })
   s.paragraph('**REGISTRO DE IMÓVEIS DE VILA NOVA, SP**', { align: 'center' })
   s.paragraph('Matrícula nº 318. Em 9 de maio de 1978.', { align: 'center' })
   s.gap(6)

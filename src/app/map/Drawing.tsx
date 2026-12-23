@@ -9,6 +9,7 @@ import { marksOf } from '../state/marks.ts'
 import { useStore } from '../state/store.ts'
 import { Fit, Minus, Plus } from '../ui/icons.tsx'
 import { useSize } from '../ui/useSize.ts'
+import { placeLabel, type Line, type Rect } from './labels.ts'
 import { fitView, niceStep, project, zoomAt, type View } from './view.ts'
 import { ghostOf } from './ghost.ts'
 
@@ -58,9 +59,9 @@ export function Drawing() {
     return () => el.removeEventListener('wheel', wheel)
   }, [fitted, size, reading])
 
-  const at = project(v, size)
+  const toScreen = project(v, size)
   const n = parcel.vertices.length
-  const px = points.map((p) => p && at(p))
+  const px = points.map((p) => p && toScreen(p))
   const whole = n >= 3 && px.every((p) => p !== null)
   const ring = px as XY[]
   const inside = whole ? centroid(ring) : null
@@ -94,16 +95,57 @@ export function Drawing() {
 
   const metres = niceStep(90 / v.k)
   const [gx, gy] = [Math.floor((v.cx - size.width / 2 / v.k) / metres) * metres, Math.floor((v.cy - size.height / 2 / v.k) / metres) * metres]
-  const gridX = Array.from({ length: Math.ceil(size.width / (metres * v.k)) + 2 }, (_, i) => at({ x: gx + i * metres, y: 0 }).x)
-  const gridY = Array.from({ length: Math.ceil(size.height / (metres * v.k)) + 2 }, (_, i) => at({ x: 0, y: gy + i * metres }).y)
+  const gridX = Array.from({ length: Math.ceil(size.width / (metres * v.k)) + 2 }, (_, i) => toScreen({ x: gx + i * metres, y: 0 }).x)
+  const gridY = Array.from({ length: Math.ceil(size.height / (metres * v.k)) + 2 }, (_, i) => toScreen({ x: 0, y: gy + i * metres }).y)
   const bar = niceStep(70 / v.k)
 
   const ghosts = marks.suggestions.flatMap((s) => {
     const i = parcel.vertices.findIndex((x) => x.id === s.vertexId)
     const g = ghostOf(work!, s)
     const [prev, next] = [px[(i - 1 + n) % n], px[(i + 1) % n]]
-    return g && prev && next ? [{ s, i, g: at(g), prev, next }] : []
+    return g && prev && next ? [{ s, i, g: toScreen(g), prev, next }] : []
   })
+  const corners = parcel.vertices.map((vertex, i) => {
+    const p = px[i]
+    if (!p) return null
+    const o = labelAt(i)
+    const suggestion = marks.suggestions.find((s) => s.vertexId === vertex.id)
+    const text = suggestion ? t.map.offset(vertex.label, suggestion.offsetM) : vertex.label
+    const anchor = suggestion || o.x > 0.35 ? ('start' as const) : o.x < -0.35 ? ('end' as const) : ('middle' as const)
+    const at = { x: p.x + (suggestion ? 13 : o.x * 12), y: p.y + (suggestion ? 4 : o.y * 13 + 4) }
+    const w = text.length * 7
+    return { p, text, anchor, at, box: { x: at.x - (anchor === 'start' ? 0 : anchor === 'end' ? w : w / 2), y: at.y - 12, w, h: 16 } }
+  })
+
+  // Neighbour names go last, where they cover no corner name, side or control.
+  const names: { i: number; name: string; at: XY; water: boolean }[] = []
+  const taken: Rect[] = [
+    ...corners.flatMap((c) => (c ? [c.box] : [])),
+    { x: size.width - 150, y: 0, w: 150, h: 48 },
+    { x: 0, y: size.height - 112, w: 52, h: 112 },
+    { x: 0, y: 0, w: 52, h: 64 },
+    { x: size.width - bar * v.k - 60, y: size.height - 40, w: bar * v.k + 60, h: 40 },
+  ]
+  const lines: Line[] = whole ? ring.map((p, i) => [p, ring[(i + 1) % n]!] as const) : []
+  for (const g of groups) {
+    if (!g.name) continue
+    const name = g.name.replace(/,? mat\..*$/, '')
+    const width = name.length * 6.3
+    const middle = (g.legs.length - 1) / 2
+    const legs = [...g.legs].sort((a, b) => Math.abs(g.legs.indexOf(a) - middle) - Math.abs(g.legs.indexOf(b) - middle))
+    const places = [18, 32, 48, 66].flatMap((far) =>
+      legs.flatMap((i) =>
+        [0.5, 0.3, 0.7].map((along) => {
+          const [p, q] = [ring[i]!, ring[(i + 1) % n]!]
+          const o = outward(p, q)
+          return { x: p.x + (q.x - p.x) * along + o.x * (far + (Math.abs(o.x) * width) / 2), y: p.y + (q.y - p.y) * along + o.y * far + 4 }
+        }),
+      ),
+    )
+    const at = placeLabel(places, width, taken, lines, size)
+    taken.push({ x: at.x - width / 2, y: at.y - 12, w: width, h: 17 })
+    names.push({ i: g.legs[0]!, name, at, water: streams.includes(g) })
+  }
   const areaHa = parcel.areaMethod === 'local' || parcel.crs.kind === 'geographic' ? analysis.measures.localHa : analysis.measures.utmHa
 
   return (
@@ -192,22 +234,11 @@ export function Drawing() {
             </text>
           )
         })}
-        {groups.filter((g) => g.name).map((g) => {
-          const i = g.legs[Math.floor((g.legs.length - 1) / 2)]!
-          const [p, q] = legEnds(i)
-          if (!p || !q) return null
-          const o = outward(p, q)
-          const name = g.name.replace(/,? mat\..*$/, '')
-          const half = name.length * 3.3
-          const [mx, my] = [(p.x + q.x) / 2 + o.x * (34 + Math.abs(o.x) * half), (p.y + q.y) / 2 + o.y * 40 + 4]
-          const x = Math.min(size.width - half - 8, Math.max(half + 8, mx))
-          const y = Math.min(size.height - 12, Math.max(16, my))
-          return (
-            <text key={i} className={streams.includes(g) ? 'neighbour water' : 'neighbour'} x={x} y={y} textAnchor="middle">
-              {name}
-            </text>
-          )
-        })}
+        {names.map((l) => (
+          <text key={l.i} className={l.water ? 'neighbour water' : 'neighbour'} x={l.at.x} y={l.at.y} textAnchor="middle">
+            {l.name}
+          </text>
+        ))}
         {inside && areaHa !== null && (
           <text className="area" x={inside.x} y={inside.y} textAnchor="middle">
             {t.map.area(areaHa)}
@@ -219,18 +250,16 @@ export function Drawing() {
           </text>
         )}
         {parcel.vertices.map((vertex, i) => {
-          const p = px[i]
-          if (!p) return null
+          const corner = corners[i]
+          if (!corner) return null
+          const { p, text, at, anchor } = corner
           const mark = marks.vertex.get(vertex.id)
-          const o = labelAt(i)
-          const suggestion = marks.suggestions.find((s) => s.vertexId === vertex.id)
-          const text = suggestion ? t.map.offset(vertex.label, suggestion.offsetM) : vertex.label
           return (
             <g key={vertex.id} className={['corner', mark, selected === vertex.id && 'active'].filter(Boolean).join(' ')} data-corner={vertex.id} onClick={() => select(vertex.id)}>
               <circle className="touch" cx={p.x} cy={p.y} r="13" />
               {selected === vertex.id && <circle className="halo" cx={p.x} cy={p.y} r="9.500" />}
               <circle className="dot" cx={p.x} cy={p.y} r={mark === 'error' ? 5.6 : 3.8} />
-              <text x={p.x + (suggestion ? 13 : o.x * 12)} y={p.y + (suggestion ? 4 : o.y * 13 + 4)} textAnchor={suggestion || o.x > 0.35 ? 'start' : o.x < -0.35 ? 'end' : 'middle'}>
+              <text x={at.x} y={at.y} textAnchor={anchor}>
                 {text}
               </text>
             </g>

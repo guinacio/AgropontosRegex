@@ -1,12 +1,8 @@
-import { createServer } from 'node:http'
-import { readFile } from 'node:fs/promises'
-import { fileURLToPath } from 'node:url'
-import { chromium } from '@playwright/test'
 import { PDFDocument } from 'pdf-lib'
 import type { Box, RawReading } from '../../src/core/model/types.ts'
+import { openPdfBrowser } from '../pdf-browser.ts'
 import type { Fixture } from './documents.ts'
 
-const PDFJS = fileURLToPath(new URL('../../node_modules/pdfjs-dist/', import.meta.url))
 const WIDTH = 1240
 
 type Settings = NonNullable<Fixture['scan']> & { width: number }
@@ -67,18 +63,7 @@ function turnBoxes(reading: RawReading, angleDeg: number, aspect: number): RawRe
 
 /** Replaces the documents that ask for it with image-only PDFs, and moves their boxes to match. */
 export async function scanFixtures(fixtures: Fixture[]): Promise<Fixture[]> {
-  let current: Uint8Array = new Uint8Array()
-  const server = createServer(async (req, res) => {
-    const path = new URL(req.url!, 'http://x').pathname
-    if (path === '/') return res.setHeader('content-type', 'text/html').end('<!doctype html>')
-    if (path === '/document.pdf') return res.end(current)
-    if (path.includes('..') || !/^\/(build|standard_fonts)\//.test(path)) return res.writeHead(404).end()
-    if (path.endsWith('.mjs')) res.setHeader('content-type', 'text/javascript')
-    res.end(await readFile(PDFJS + path.slice(1)).catch(() => ''))
-  })
-  await new Promise<void>((ok) => server.listen(0, '127.0.0.1', ok))
-  const { port } = server.address() as { port: number }
-  const browser = await chromium.launch({ ...(process.env.BROWSER_PATH && { executablePath: process.env.BROWSER_PATH }) })
+  const browser = await openPdfBrowser()
   try {
     const out: Fixture[] = []
     for (const f of fixtures) {
@@ -86,11 +71,7 @@ export async function scanFixtures(fixtures: Fixture[]): Promise<Fixture[]> {
         out.push(f)
         continue
       }
-      current = f.pdf
-      const page = await browser.newPage()
-      await page.goto(`http://127.0.0.1:${port}/`)
-      const images = await page.evaluate(degrade, { ...f.scan, width: WIDTH })
-      await page.close()
+      const images = await browser.run(f.pdf, degrade, { ...f.scan, width: WIDTH })
       const doc = await PDFDocument.create()
       doc.setTitle(`${f.title} (fictício, digitalizado)`)
       doc.setCreationDate(new Date(0))
@@ -106,6 +87,5 @@ export async function scanFixtures(fixtures: Fixture[]): Promise<Fixture[]> {
     return out
   } finally {
     await browser.close()
-    server.close()
   }
 }

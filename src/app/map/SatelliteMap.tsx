@@ -1,10 +1,15 @@
 import * as maplibregl from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
+// oxlint-disable-next-line import/default
+import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import { useEffect, useRef, useState } from 'react'
 import type { LonLat } from '../../core/geo/crs.ts'
 import { useText } from '../i18n/index.ts'
 import { marksOf } from '../state/marks.ts'
 import { useStore } from '../state/store.ts'
+
+// Without this the built app looks for the worker in a place that does not exist.
+maplibregl.setWorkerUrl(workerUrl)
 
 /** Sentinel-2 cloudless 2016 by EOX, CC BY 4.0. No key and no account. */
 const TILES = 'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg'
@@ -35,6 +40,9 @@ export default function SatelliteMap() {
     })
     m.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-left')
     m.on('error', () => setFailed(true))
+    m.on('sourcedata', (e) => {
+      if (e.sourceId === 'sentinel' && e.tile) setFailed(false)
+    })
     m.on('load', () => {
       m.addSource('plot', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
       m.addSource('corners', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { readField, type EditableField } from '../../core/edit/edits.ts'
 import { formatAzimuth } from '../../core/parse/angle.ts'
 import { formatCoordinate, formatNumber, formatValue } from '../../core/model/format.ts'
@@ -10,12 +10,12 @@ import { Check, DownArrow, Plus, Trash, Up } from '../ui/icons.tsx'
 
 type Cell = { row: string; field: EditableField }
 
-function Editor({ initial, valid, onDone, label }: { initial: string; valid(text: string): boolean; onDone(text: string | null, move?: 1 | -1): void; label: string }) {
+function Editor({ initial, valid, onDone, label }: { initial: string; valid(text: string): boolean; onDone(text: string | null, move?: 1 | 0 | -1): void; label: string }) {
   const t = useText()
   const [text, setText] = useState(initial)
   const done = useRef(false)
   const ok = valid(text)
-  const finish = (value: string | null, move?: 1 | -1) => {
+  const finish = (value: string | null, move?: 1 | 0 | -1) => {
     if (done.current) return
     done.current = true
     onDone(value, move)
@@ -23,6 +23,7 @@ function Editor({ initial, valid, onDone, label }: { initial: string; valid(text
   return (
     <input
       autoFocus
+      size={1}
       value={text}
       aria-label={label}
       aria-invalid={!ok}
@@ -32,7 +33,7 @@ function Editor({ initial, valid, onDone, label }: { initial: string; valid(text
       onBlur={() => finish(ok ? text : null)}
       onKeyDown={(e) => {
         e.stopPropagation()
-        if (e.key === 'Escape') finish(null)
+        if (e.key === 'Escape') finish(null, 0)
         if (e.key === 'Enter' && ok) finish(text, e.shiftKey ? -1 : 1)
       }}
     />
@@ -56,7 +57,14 @@ export function PointsTable() {
     if (selected) body.current?.querySelector(`[data-row="${selected}"]`)?.scrollIntoView({ block: 'nearest' })
   }, [selected])
 
-  const focusCell = (row: string, field: EditableField) => requestAnimationFrame(() => body.current?.querySelector<HTMLElement>(`[data-row="${row}"] [data-field="${field}"]`)?.focus())
+  const focusCell = ({ row, field }: Cell) => body.current?.querySelector<HTMLElement>(`[data-row="${row}"] [data-field="${field}"]`)?.focus()
+  // After an edit the cell only exists once the table is drawn again.
+  const next = useRef<Cell | null>(null)
+  useLayoutEffect(() => {
+    if (!next.current || editing) return
+    focusCell(next.current)
+    next.current = null
+  })
   const names: Record<EditableField, string> = {
     label: t.table.vertex, a: geographic ? t.table.lon : t.table.e, b: geographic ? t.table.lat : t.table.n, altitude: t.table.altitude, bearing: t.table.bearing, distance: t.table.distance, neighbour: t.table.neighbour,
   }
@@ -71,7 +79,7 @@ export function PointsTable() {
       if (target && to) {
         e.preventDefault()
         select(target.id)
-        focusCell(target.id, to)
+        focusCell({ row: target.id, field: to })
       }
     } else if (e.key === 'Enter' || e.key === 'F2') {
       e.preventDefault()
@@ -93,13 +101,15 @@ export function PointsTable() {
             initial={text}
             label={`${names[field]}, ${label}`}
             valid={(s) => field === 'label' || field === 'neighbour' || s.trim() === '' || readField(state, reading, field, s) !== null}
-            onDone={(next, step) => {
+            onDone={(typed, step) => {
               setEditing(null)
-              if (next !== null && next.trim() !== text.trim()) edit({ type: 'field', vertexId: row, field, text: next })
+              if (typed !== null && typed.trim() !== text.trim()) edit({ type: 'field', vertexId: row, field, text: typed })
+              // Leaving with the mouse keeps the focus where the user clicked.
+              if (step === undefined) return
               const i = vertices.findIndex((v) => v.id === row)
-              const target = step ? (vertices[i + step] ?? vertices[i]!) : null
-              if (target) select(target.id)
-              focusCell(target?.id ?? row, field)
+              const target = vertices[i + step]?.id ?? row
+              select(target)
+              next.current = { row: target, field }
             }}
           />
         ) : (

@@ -4,7 +4,7 @@ import { expect, test, type Page } from '@playwright/test'
 const sample = async (page: Page, name: RegExp) => {
   await page.goto('/')
   await page.getByRole('button', { name }).click()
-  await expect(page.locator('.sheet canvas')).toBeVisible()
+  await expect(page.locator('.canvas-host canvas')).toBeVisible()
 }
 const level = (page: Page, check: string) => page.locator(`[data-check="${check}"]`).getAttribute('data-level')
 const row = (page: Page, id: string) => page.locator(`tr[data-row="${id}"]`)
@@ -116,7 +116,7 @@ test('1978 bearings: no position until the user gives a start', async ({ page })
   const dialog = page.getByRole('dialog')
   await dialog.getByLabel('Datum').selectOption('SIRGAS2000')
   await dialog.getByLabel('Fuso').selectOption('22S')
-  await dialog.getByLabel('Alqueire', { exact: true }).selectOption('2.42')
+  await dialog.getByRole('combobox', { name: /^Alqueire/ }).selectOption('2.42')
   await dialog.getByLabel('E (m)').fill('612.300,00')
   await dialog.getByLabel('N (m)').fill('7.481.200,00')
   await dialog.getByRole('button', { name: 'Aplicar' }).click()
@@ -166,7 +166,7 @@ test('no key: open a file, turn it, cover a name, then type the points', async (
   await page.getByRole('dialog').getByLabel('Fuso').selectOption('23S')
   await page.getByRole('button', { name: 'Usar 3 pontos' }).click()
   await expect(page.locator('tbody tr')).toHaveCount(3)
-  await expect(page.locator('.sheet canvas')).toBeVisible()
+  await expect(page.locator('.canvas-host canvas')).toBeVisible()
   expect(await level(page, 'reference')).toBe('ok')
 })
 
