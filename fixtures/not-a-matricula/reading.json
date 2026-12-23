@@ -1,0 +1,17 @@
+{
+ "provenance": {
+  "kind": "hand-written",
+  "date": "2026-12-23",
+  "note": "Written with the document by scripts/fixtures. No model has read this file."
+ },
+ "reading": {
+  "vertices": [],
+  "legs": [],
+  "datum": null,
+  "meridianOrZone": null,
+  "area": null,
+  "perimeter": null,
+  "calculationNote": null,
+  "returnsToStart": false
+ }
+}

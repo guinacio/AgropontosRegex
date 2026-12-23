@@ -1,0 +1,32 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "categories": { "correctness": "error" },
+  "plugins": ["typescript", "react", "import"],
+  "overrides": [
+    {
+      "files": ["src/core/**"],
+      "rules": {
+        "no-restricted-imports": ["error", { "patterns": [{ "group": ["**/reader/**", "**/server/**", "**/app/**", "react", "react-dom", "zustand", "hono", "node:*", "@anthropic-ai/*"], "message": "core stays pure: no other layer, no DOM, no network." }] }],
+        "no-restricted-globals": ["error", "window", "document", "fetch", "localStorage", "process"]
+      }
+    },
+    {
+      "files": ["src/app/**"],
+      "rules": {
+        "no-restricted-imports": ["error", { "patterns": [{ "group": ["**/reader/claude/**", "**/server/**", "@anthropic-ai/*"], "message": "The browser never sees the model client or the key." }] }]
+      }
+    },
+    {
+      "files": ["src/app/document/**"],
+      "rules": { "no-restricted-imports": ["error", { "patterns": [{ "group": ["**/reader/claude/**", "**/server/**", "@anthropic-ai/*", "**/map/**", "**/table/**", "**/review/**"], "message": "Panels talk through the store." }] }] }
+    },
+    {
+      "files": ["src/app/map/**"],
+      "rules": { "no-restricted-imports": ["error", { "patterns": [{ "group": ["**/reader/claude/**", "**/server/**", "@anthropic-ai/*", "**/document/**", "**/table/**", "**/review/**"], "message": "Panels talk through the store." }] }] }
+    },
+    {
+      "files": ["src/app/table/**"],
+      "rules": { "no-restricted-imports": ["error", { "patterns": [{ "group": ["**/reader/claude/**", "**/server/**", "@anthropic-ai/*", "**/document/**", "**/map/**", "**/review/**"], "message": "Panels talk through the store." }] }] }
+    }
+  ]
+}

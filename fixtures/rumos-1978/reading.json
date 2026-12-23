@@ -1,0 +1,277 @@
+{
+ "provenance": {
+  "kind": "hand-written",
+  "date": "2026-12-23",
+  "note": "Written with the document by scripts/fixtures. No model has read this file."
+ },
+ "reading": {
+  "vertices": [
+   {
+    "label": null,
+    "first": null,
+    "second": null,
+    "order": null,
+    "altitude": null
+   },
+   {
+    "label": null,
+    "first": null,
+    "second": null,
+    "order": null,
+    "altitude": null
+   },
+   {
+    "label": null,
+    "first": null,
+    "second": null,
+    "order": null,
+    "altitude": null
+   },
+   {
+    "label": null,
+    "first": null,
+    "second": null,
+    "order": null,
+    "altitude": null
+   },
+   {
+    "label": null,
+    "first": null,
+    "second": null,
+    "order": null,
+    "altitude": null
+   },
+   {
+    "label": null,
+    "first": null,
+    "second": null,
+    "order": null,
+    "altitude": null
+   }
+  ],
+  "legs": [
+   {
+    "bearing": {
+     "text": "77° SO",
+     "box": {
+      "page": 1,
+      "x": 0.5932287579105812,
+      "y": 0.2024451466183314,
+      "w": 0.07297406262599113,
+      "h": 0.014082599864590388
+     },
+     "legible": "clear"
+    },
+    "distance": {
+     "text": "511,50",
+     "box": {
+      "page": 1,
+      "x": 0.7251680212862414,
+      "y": 0.20130551847019285,
+      "w": 0.07297406262599113,
+      "h": 0.014082599864590388
+     },
+     "legible": "clear"
+    },
+    "neighbour": {
+     "text": "terras da Fazenda Bom Retiro",
+     "box": {
+      "page": 1,
+      "x": 0.3001641953125419,
+      "y": 0.22758321557097722,
+      "w": 0.3257626663082919,
+      "h": 0.014082599864590388
+     },
+     "legible": "clear"
+    },
+    "follows": "line"
+   },
+   {
+    "bearing": {
+     "text": "85° NO",
+     "box": {
+      "page": 1,
+      "x": 0.36741504058396096,
+      "y": 0.2517925195025377,
+      "w": 0.07297406262599113,
+      "h": 0.014082599864590388
+     },
+     "legible": "clear"
+    },
+    "distance": {
+     "text": "304,00",
+     "box": {
+      "page": 1,
+      "x": 0.5096568096722003,
+      "y": 0.25056390324573447,
+      "w": 0.07297406262599113,
+      "h": 0.014082599864590388
+     },
+     "legible": "clear"
+    },
+    "neighbour": {
+     "text": "terras da Fazenda Bom Retiro",
+     "box": {
+      "page": 1,
+      "x": 0.09838219239808985,
+      "y": 0.27672301401910265,
+      "w": 0.3257626663082919,
+      "h": 0.014082599864590388
+     },
+     "legible": "clear"
+    },
+    "follows": "line"
+   },
+   {
+    "bearing": {
+     "text": "12° NO",
+     "box": {
+      "page": 1,
+      "x": 0.13326973168108086,
+      "y": 0.30121185668331646,
+      "w": 0.07297406262599113,
+      "h": 0.014082599864590388
+     },
+     "legible": "clear"
+    },
+    "distance": {
+     "text": "426,00",
+     "box": {
+      "page": 1,
+      "x": 0.25965460067256796,
+      "y": 0.3001202047328928,
+      "w": 0.07297406262599113,
+      "h": 0.014082599864590388
+     },
+     "legible": "clear"
+    },
+    "neighbour": {
+     "text": "terras do Sítio Palmital",
+     "box": {
+      "page": 1,
+      "x": 0.09920291906023654,
+      "y": 0.32431132413790004,
+      "w": 0.27980110200241903,
+      "h": 0.014082599864590388
+     },
+     "legible": "clear"
+    },
+    "follows": "line"
+   },
+   {
+    "bearing": {
+     "text": "48° NE",
+     "box": {
+      "page": 1,
+      "x": 0.09962014264561043,
+      "y": 0.34889940788851603,
+      "w": 0.07297406262599113,
+      "h": 0.014082599864590388
+     },
+     "legible": "clear"
+    },
+    "distance": {
+     "text": "388,00",
+     "box": {
+      "page": 1,
+      "x": 0.2371138004054436,
+      "y": 0.34771180354266257,
+      "w": 0.07297406262599113,
+      "h": 0.014082599864590388
+     },
+     "legible": "clear"
+    },
+    "neighbour": {
+     "text": "a estrada de Vila Nova",
+     "box": {
+      "page": 1,
+      "x": 0.6269895911176158,
+      "y": 0.3435502552957169,
+      "w": 0.25682031984948267,
+      "h": 0.014082599864590388
+     },
+     "legible": "clear"
+    },
+    "follows": "road"
+   },
+   {
+    "bearing": {
+     "text": "81° SE",
+     "box": {
+      "page": 1,
+      "x": 0.5960952985055814,
+      "y": 0.3683095444293073,
+      "w": 0.07297406262599113,
+      "h": 0.014082599864590388
+     },
+     "legible": "clear"
+    },
+    "distance": {
+     "text": "472,50",
+     "box": {
+      "page": 1,
+      "x": 0.7280345618812415,
+      "y": 0.3671699162811687,
+      "w": 0.07297406262599113,
+      "h": 0.014082599864590388
+     },
+     "legible": "clear"
+    },
+    "neighbour": {
+     "text": "a estrada de Vila Nova",
+     "box": {
+      "page": 1,
+      "x": 0.30199345932384014,
+      "y": 0.39375431836020175,
+      "w": 0.25682031984948267,
+      "h": 0.014082599864590388
+     },
+     "legible": "clear"
+    },
+    "follows": "road"
+   },
+   {
+    "bearing": null,
+    "distance": {
+     "text": "701,00",
+     "box": {
+      "page": 1,
+      "x": 0.5804258216137165,
+      "y": 0.4158417920396458,
+      "w": 0.07297406262599113,
+      "h": 0.014082599864590388
+     },
+     "legible": "clear"
+    },
+    "neighbour": {
+     "text": "córrego da Onça",
+     "box": {
+      "page": 1,
+      "x": 0.1616251055043305,
+      "y": 0.4190125737680561,
+      "w": 0.17638758231420512,
+      "h": 0.014082599864590388
+     },
+     "legible": "clear"
+    },
+    "follows": "watercourse"
+   }
+  ],
+  "datum": null,
+  "meridianOrZone": null,
+  "area": {
+   "text": "19,53 alqueires",
+   "box": {
+    "page": 1,
+    "x": 0.7037337750980656,
+    "y": 0.12994868573634044,
+    "w": 0.17638758231420512,
+    "h": 0.014082599864590388
+   },
+   "legible": "clear"
+  },
+  "perimeter": null,
+  "calculationNote": null,
+  "returnsToStart": true
+ }
+}

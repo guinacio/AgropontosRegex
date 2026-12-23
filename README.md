@@ -1,28 +1,88 @@
-# AgropontosRegex
+# AgroPontos
 
-Agropontos Regex is a small Python program that **extracts geolocation coordinates from PDF files**, eg.: rural property registration documents.
+Open a scanned Brazilian land registry page (*matrícula*), see the plot it describes, find the numbers that do not agree with each other, fix them beside the page, and export to GIS.
 
-It works for two types of coordinates, **UTM** and **Lat-Long**. And generates a CSV file that can be imported directly to **GIS software**, like QGIS.
+![A page on the left with one doubtful digit, the plot, the checks and the table of vertices on the right](docs/screenshot.png)
 
-The program interface can be used like a notepad to correct any errors or wrong characters brought by the OCR scanning. It also generates a new PDF file correcting the page tilt and rotation.
+The interface is in Portuguese, with English one click away. The documents in the screenshot and in `fixtures/` are fictitious.
 
-## Screenshot
-<img src="https://github.com/guinacio/AgropontosRegex/assets/2325925/af976dc1-9415-4b6a-b2bb-71f8e9642555" width=35% height=35%>
+## What it does
 
-## Installation
+- **Reads** coordinate lists, azimuth and distance traverses, and old quadrant bearings (*rumos*), over several pages, in UTM or latitude and longitude, with decimal commas or points.
+- **Checks** the printed numbers against each other: segments, area, perimeter, closure, datum and zone, number shape, crossing lines and legibility. Tolerances come from the precision the document prints.
+- **Suggests** a correction only when exactly one changed digit makes both neighbouring segments agree. You decide; nothing is changed on its own.
+- **Exports** KML, GeoJSON and CSV, including the `N,E` and `NOME,LONG,LAT` layouts of the 2023 version. The work can be saved to a project file and opened again.
+- **Works without an API key** with the fictitious samples and with points you type or paste. Only the reading of your own pages needs a key.
 
-You need to install the following packages for Windows:
+It supports SIRGAS 2000, WGS 84 and SAD 69, in UTM zones 18 to 25. Other datums are named and refused, not guessed.
 
-I recommend using the [Chocolatey](https://chocolatey.org/) package manager to install some of the following: (***Run in an Administrator command prompt***)
+**This is a checking aid with no legal value.** A clean result means no disagreement was found, not that the document is right.
 
-- Python 3.8 (64-bit) or later
-  - `choco install python3`
-- Tesseract 4.1.1 (64-bit) or later
-  - `choco install --pre tesseract`
-  - You'll also need the [trained data files for Tesseract](https://tesseract-ocr.github.io/tessdoc/Data-Files.html), according to your language 
-- Ghostscript 9.50 (64-bit) or later
-  - `choco install ghostscript`
-- OCRmyPDF 14.2.0 (64-bit) or later
-  - `pip install ocrmypdf`
-- pypdf 3.9.0 (64-bit) or later
-  - `pip install pypdf`
+## Run it
+
+You need [Node.js](https://nodejs.org) 22.18 or later and [pnpm](https://pnpm.io).
+
+```
+pnpm install
+pnpm build
+pnpm start
+```
+
+Open <http://127.0.0.1:5180>. The server accepts connections from this computer only.
+
+To read your own pages, create a file named `.env` in this folder and start again:
+
+```
+ANTHROPIC_API_KEY=your-key
+```
+
+`AGROPONTOS_MODEL` chooses another model and `PORT` another port.
+
+## What leaves your computer
+
+A *matrícula* holds names, CPF numbers and addresses, so:
+
+- Nothing is sent until you choose the pages and confirm. You can cover any part of a page first, and the covered pixels are erased from the image before it is sent.
+- The chosen page images go to Anthropic, which runs the reading model. The default model requires the provider to keep the data for 30 days. The same screen says so.
+- The satellite background is off until you turn it on, because asking for the images tells the tile service where the property is.
+- The server logs counts and durations, never page content. Page images are not stored in project files.
+- Neighbour names stay out of KML, GeoJSON and CSV unless you tick the box. A project file does keep them.
+
+## How well does it read?
+
+Not measured yet. The sample readings were written by hand and are labelled that way in the app; no model has read them. `pnpm record` reads every fictitious document with the live model, stores the answers and prints the share of exact matches per field. It needs a key and costs money.
+
+## Develop
+
+```
+pnpm dev:server     the local server, on port 5180
+pnpm dev            the interface, on port 5173
+pnpm typecheck
+pnpm lint
+pnpm test           unit tests
+pnpm build && pnpm build:demo && pnpm test:e2e
+pnpm fixtures       writes the fictitious documents again
+```
+
+The browser tests need `pnpm exec playwright install chromium` once, or `BROWSER_PATH` set to an installed Chromium browser. `pnpm build:demo` makes a static copy with the samples only, in `dist/demo`.
+
+| Folder | What it holds |
+|---|---|
+| `src/core` | Parsing, geometry, checks, edits and export. No browser, network or React |
+| `src/reader` | Turns page images into text exactly as printed. The model transcribes, `core` interprets |
+| `src/server` | The local server that holds the key |
+| `src/app` | The interface |
+| `fixtures` | Fictitious documents, the truth behind each one, and their readings |
+
+## Known limits
+
+- Handwriting and several plots in one document are not supported.
+- SAD 69 is converted with one national set of parameters, usually good to about 1 m and worse in the Amazon basin.
+- A stretch with no bearing, such as a stream, is drawn as a straight line and marked as assumed. The area is then not compared.
+- Magnetic declination is not calculated. You can type a rotation in the settings.
+
+The Python version from 2023 is in this repository's history.
+
+## Licence
+
+MIT
