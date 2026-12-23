@@ -144,6 +144,7 @@ for (const name of [/Tabela no formato SIGEF/, /Caminhamento em SAD 69/, /UTM em
 test('a page with no perimeter says so', async ({ page }) => {
   await sample(page, /Outro tipo de documento/)
   await expect(page.locator('.points')).toContainText('Nenhum perímetro encontrado')
+  await expect(page.locator('[data-check="shape"]')).toContainText('Sem conferência')
   await expect(page.getByRole('button', { name: /Exportar KML/ })).toBeDisabled()
 })
 
@@ -239,9 +240,16 @@ test('satellite asks first, and nothing goes out before the yes', async ({ page 
   await sample(page, /UTM em texto corrido/)
   await page.getByRole('button', { name: 'Satélite' }).click()
   await expect(page.getByRole('dialog')).toContainText('tiles.maps.eox.at')
+  // Saying no is not a yes for the next click.
+  await page.getByRole('button', { name: 'Cancelar' }).click()
+  await page.getByRole('button', { name: 'Satélite' }).click()
+  await expect(page.getByRole('dialog')).toContainText('tiles.maps.eox.at')
   expect(outside).toEqual([])
   await page.getByRole('button', { name: 'Ligar' }).click()
   await expect(page.getByTestId('satellite')).toHaveAttribute('data-ready', 'true')
+  const map = (await page.getByTestId('satellite').boundingBox())!
+  expect(map.height).toBeGreaterThan(200)
+  await expect(page.locator('.maplibregl-ctrl-attrib')).toContainText('EOX')
   await expect.poll(() => outside.length).toBeGreaterThan(0)
 })
 
@@ -250,4 +258,101 @@ test('English', async ({ page }) => {
   await page.getByRole('button', { name: 'English' }).click()
   await page.getByRole('button', { name: /One wrong digit/ }).click()
   await expect(page.locator('.card')).toContainText('Is it 3 or 8?')
+})
+
+test('covers from the keyboard, and a drag the system interrupts', async ({ page }) => {
+  await page.goto('/')
+  await page.locator('input[type="file"]').first().setInputFiles('fixtures/utm-prose/document.pdf')
+  await expect(page.locator('.mask-area canvas')).toBeVisible()
+  await page.getByRole('button', { name: 'Adicionar tarja' }).press('Enter')
+  const cover = page.getByRole('button', { name: /^Tarja 1/ })
+  await expect(cover).toBeFocused()
+  const before = (await cover.boundingBox())!
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('Shift+ArrowRight')
+  const after = (await cover.boundingBox())!
+  expect(after.y).toBeGreaterThan(before.y)
+  expect(after.width).toBeGreaterThan(before.width)
+  await page.keyboard.press('Delete')
+  await expect(page.locator('.mask')).toHaveCount(0)
+
+  const area = (await page.getByTestId('mask-area').boundingBox())!
+  await page.mouse.move(area.x + 100, area.y + 100)
+  await page.mouse.down()
+  await page.mouse.move(area.x + 300, area.y + 150)
+  await page.getByTestId('mask-area').dispatchEvent('pointercancel', { pointerId: 1 })
+  await expect(page.locator('.mask:not(.draft)')).toHaveCount(1)
+  await page.mouse.up()
+  await expect(page.locator('.mask')).toHaveCount(1)
+})
+
+test('leaving asks when something would be lost', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Colar uma lista de pontos' }).click()
+  await page.getByRole('dialog').getByRole('textbox').fill('A;412.318,42;7.642.905,16\nB;412.742,87;7.643.021,55\nC;413.106,31;7.642.874,90')
+  await page.getByRole('button', { name: 'Usar 3 pontos' }).click()
+  const logo = page.getByRole('button', { name: /Voltar ao início/ })
+  await logo.click()
+  await page.getByRole('button', { name: 'Cancelar' }).click()
+  await expect(page.locator('tbody tr')).toHaveCount(3)
+  await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Salvar projeto' }).click()])
+  await logo.click()
+  await expect(page.getByText('Exemplos fictícios')).toBeVisible()
+})
+
+test('leaving an edited sample asks too', async ({ page }) => {
+  await sample(page, /Um algarismo trocado/)
+  await page.getByRole('button', { name: 'É 3, corrigir' }).click()
+  await page.getByRole('button', { name: /Voltar ao início/ }).click()
+  await expect(page.getByRole('dialog')).toContainText('Sair sem salvar?')
+  await page.getByRole('button', { name: 'Sair sem salvar' }).click()
+  await expect(page.getByText('Exemplos fictícios')).toBeVisible()
+})
+
+test('a turned page is turned again when the project is reopened', async ({ page }) => {
+  const shape = async (selector: string) => {
+    await expect(page.locator(`${selector} canvas`)).toBeVisible()
+    const box = (await page.locator(selector).boundingBox())!
+    return box.width > box.height ? 'lying' : 'standing'
+  }
+  await page.goto('/')
+  await page.locator('input[type="file"]').first().setInputFiles('fixtures/utm-prose/document.pdf')
+  expect(await shape('.mask-area')).toBe('standing')
+  await page.getByRole('button', { name: 'Girar' }).click()
+  await page.getByRole('button', { name: 'Digitar os pontos' }).click()
+  await page.getByRole('dialog').getByRole('textbox').fill('A;412.318,42;7.642.905,16\nB;412.742,87;7.643.021,55\nC;413.106,31;7.642.874,90')
+  await page.getByRole('button', { name: 'Usar 3 pontos' }).click()
+  const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Salvar projeto' }).click()])
+  const buffer = readFileSync(await file.path())
+  await page.getByRole('button', { name: /Voltar ao início/ }).click()
+  await page.locator('input[type="file"]').nth(1).setInputFiles({ name: 'x.agropontos.json', mimeType: 'application/json', buffer })
+  await page.locator('.no-page input[type="file"]').setInputFiles('fixtures/utm-prose/document.pdf')
+  expect(await shape('.canvas-host')).toBe('lying')
+})
+
+test('the pages stay as they are while they are being read', async ({ page }) => {
+  await page.route('**/api/status', (r) => r.fulfill({ json: { ready: true, model: 'claude-opus-5-6' } }))
+  let release = () => {}
+  const held = new Promise<void>((resolve) => (release = resolve))
+  await page.route('**/api/read', async (r) => {
+    await held
+    await r.fulfill({ contentType: 'application/x-ndjson', body: `${JSON.stringify({ type: 'error', code: 'refused', page: 1 })}\n` })
+  })
+  await page.goto('/')
+  await page.locator('input[type="file"]').first().setInputFiles('fixtures/utm-prose/document.pdf')
+  await page.getByRole('button', { name: 'Enviar 1 página' }).click()
+  for (const name of ['Girar', 'Adicionar tarja']) await expect(page.getByRole('button', { name })).toBeDisabled()
+  release()
+  await expect(page.getByRole('button', { name: 'Girar' })).toBeEnabled()
+})
+
+test('undoing an added vertex leaves the next one in the right place', async ({ page }) => {
+  await sample(page, /UTM em texto corrido/)
+  const names = () => page.locator('tbody [data-field="label"]').allTextContents()
+  await page.getByRole('button', { name: 'Adicionar' }).click()
+  await page.keyboard.press('Control+z')
+  await expect(page.locator('tbody button[tabindex="0"]').first()).toBeVisible()
+  await page.getByRole('button', { name: 'Adicionar' }).click()
+  await expect.poll(names).toHaveLength(13)
+  expect((await names()).at(-1)).toMatch(/^N/)
 })

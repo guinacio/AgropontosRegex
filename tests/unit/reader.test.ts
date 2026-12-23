@@ -43,10 +43,32 @@ describe('joining pages', () => {
     expect(r.vertices).toHaveLength(3)
   })
   it('sees the ring close, and marks a value two pages disagree on', () => {
-    const r = mergePages([page(1, [V('P1', '1', '2'), L(), V('P2', '3', '4'), L(), V('P3', '5', '6'), L(), V('P1')]), page(2, [V('P2', '3', '9')])])
+    const r = mergePages([page(1, [V('P1', '1', '2'), L(), V('P2', '3', '412.318,42'), L(), V('P3', '5', '6'), L(), V('P1')]), page(2, [V('P2', '3', '412.378,42')])])
     expect(labels(r)).toEqual(['P1', 'P2', 'P3'])
     expect(r.returnsToStart).toBe(true)
-    expect(r.vertices[1]!.second).toMatchObject({ text: '4', legible: 'doubtful' })
+    expect(r.vertices[1]!.second).toMatchObject({ text: '412.318,42', legible: 'doubtful' })
+  })
+})
+
+describe('corners that only share a name', () => {
+  it('stay apart when the name is a common word', () => {
+    const r = mergePages([page(1, [V('marco'), L('10°', '5'), V('marco'), L('20°', '6'), V('marco'), L('30°', '7'), V('marco'), L('40°', '8')])])
+    expect(r.legs.map((l) => l.distance!.text)).toEqual(['5', '6', '7', '8'])
+  })
+  it('stay apart when their coordinates are in different places', () => {
+    const r = mergePages([page(1, [V('P1', '7.642.905,16', '412.318,42'), V('P2', '7.643.021,55', '412.742,87'), V('P3', '7.642.874,90', '413.106,31'), V('P2', '7.642.941,28', '413.391,76')])])
+    expect(r.vertices).toHaveLength(4)
+  })
+})
+
+describe('halves of a value', () => {
+  it('a second coordinate returned as the first of its page goes to its place', () => {
+    const r = mergePages([page(1, [V('P1', '100,00', '200,00'), V('P2', '300,00')]), page(2, [V('', '400,00')])])
+    expect(r.vertices[1]).toMatchObject({ first: { text: '300,00', legible: 'clear' }, second: { text: '400,00' } })
+  })
+  it('a readable value wins over an unreadable one', () => {
+    const r = mergePages([page(1, [], { datum: { text: '???', box: [], legible: 'unreadable' } }), page(2, [], { datum: T('SIRGAS 2000') })])
+    expect(r.datum!.text).toBe('SIRGAS 2000')
   })
 })
 

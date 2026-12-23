@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { readField, type EditableField } from '../../core/edit/edits.ts'
+import { editText, readField, type EditableField } from '../../core/edit/edits.ts'
+import { MAX_TEXT } from '../../core/model/schema.ts'
 import { formatAzimuth } from '../../core/parse/angle.ts'
 import { formatCoordinate, formatNumber, formatValue } from '../../core/model/format.ts'
 import type { Value } from '../../core/model/types.ts'
@@ -24,6 +25,7 @@ function Editor({ initial, valid, onDone, label }: { initial: string; valid(text
     <input
       autoFocus
       size={1}
+      maxLength={MAX_TEXT}
       value={text}
       aria-label={label}
       aria-invalid={!ok}
@@ -91,7 +93,7 @@ export function PointsTable() {
     const mark = marks.cell.get(`${row}:${field}`)
     const { value, derived } = extra
     const label = vertices.find((v) => v.id === row)!.label
-    const text = field === 'label' || field === 'neighbour' || !derived ? shown : ''
+    const text = field === 'label' || field === 'neighbour' ? shown : value ? editText(state, reading, field, value) : ''
     const title = derived ? t.table.derived : value?.edited && value.source ? t.table.printed(value.source.text) : undefined
     const open = editing?.row === row && editing.field === field
     return (
@@ -200,7 +202,7 @@ export function PointsTable() {
                     {show('a')}
                     {show('b')}
                     {hasAltitude && cell(v.id, 'altitude', v.altitude ? formatValue(v.altitude, 'altitude', crs, t.locale) : '', { value: v.altitude })}
-                    {cell(v.id, 'bearing', leg.bearing ? formatValue(leg.bearing, 'bearing', crs, t.locale) : '', { value: leg.bearing })}
+                    {cell(v.id, 'bearing', leg.bearing ? editText(state, reading, 'bearing', leg.bearing) : '', { value: leg.bearing })}
                     <td className={calc?.bearingOk === false ? 'calc wrong' : 'calc'}>{calc?.bearing == null ? '' : formatAzimuth(calc.bearing, leg.bearing?.step || undefined)}</td>
                     {cell(v.id, 'distance', leg.distance ? formatValue(leg.distance, 'distance', crs, t.locale) : '', { value: leg.distance })}
                     <td className={calc?.distanceOk === false ? 'calc wrong' : 'calc'}>{calc?.distance == null ? '' : formatNumber(calc.distance, 2, t.locale)}</td>

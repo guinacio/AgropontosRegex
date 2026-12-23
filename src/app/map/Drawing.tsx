@@ -9,9 +9,10 @@ import { marksOf } from '../state/marks.ts'
 import { useStore } from '../state/store.ts'
 import { Fit, Minus, Plus } from '../ui/icons.tsx'
 import { useSize } from '../ui/useSize.ts'
-import { placeLabel, type Line, type Rect } from './labels.ts'
+import { overlap, placeLabel, type Line, type Rect } from './labels.ts'
 import { fitView, niceStep, project, zoomAt, type View } from './view.ts'
 import { ghostOf } from './ghost.ts'
+import { textWidth } from './measure.ts'
 
 const line = (ps: XY[]) => ps.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join('')
 
@@ -113,7 +114,7 @@ export function Drawing() {
     const text = suggestion ? t.map.offset(vertex.label, suggestion.offsetM) : vertex.label
     const anchor = suggestion || o.x > 0.35 ? ('start' as const) : o.x < -0.35 ? ('end' as const) : ('middle' as const)
     const at = { x: p.x + (suggestion ? 13 : o.x * 12), y: p.y + (suggestion ? 4 : o.y * 13 + 4) }
-    const w = text.length * 7
+    const w = textWidth(text, suggestion ? 12.5 : 11.5, 600)
     return { p, text, anchor, at, box: { x: at.x - (anchor === 'start' ? 0 : anchor === 'end' ? w : w / 2), y: at.y - 12, w, h: 16 } }
   })
 
@@ -130,7 +131,7 @@ export function Drawing() {
   for (const g of groups) {
     if (!g.name) continue
     const name = g.name.replace(/,? mat\..*$/, '')
-    const width = name.length * 6.3
+    const width = textWidth(name, 12)
     const middle = (g.legs.length - 1) / 2
     const legs = [...g.legs].sort((a, b) => Math.abs(g.legs.indexOf(a) - middle) - Math.abs(g.legs.indexOf(b) - middle))
     const places = [18, 32, 48, 66].flatMap((far) =>
@@ -182,7 +183,9 @@ export function Drawing() {
           {gridY.map((y, i) => <path key={`y${i}`} d={`M0 ${y.toFixed(1)}H${size.width}`} />)}
         </g>
         {groups.length > 1 &&
-          groups.map((g) => {
+          groups.map((g, k) => {
+            // A boundary is only drawn where the document names a neighbour.
+            if (!g.name && !groups.at(k - 1)!.name) return null
             const i = g.legs[0]!
             const [p, o] = [ring[i]!, labelAt(i)]
             return <path key={`b${i}`} className="border" d={`M${p.x} ${p.y}l${o.x * 2000} ${o.y * 2000}`} />
@@ -222,12 +225,23 @@ export function Drawing() {
           const shown = c?.distance ?? num(l.distance)
           const assumed = analysis.layout.assumedLegs.includes(i)
           const text = assumed ? t.map.assumed : shown === null ? '' : formatNumber(shown, 2, t.locale)
-          if (!text || long < text.length * 6 + 14) return null
+          if (!text) return null
           const o = outward(p, q)
           let turned = (Math.atan2(q.y - p.y, q.x - p.x) * 180) / Math.PI
           if (turned > 90) turned -= 180
           if (turned < -90) turned += 180
-          const [x, y] = [(p.x + q.x) / 2 - o.x * 9, (p.y + q.y) / 2 - o.y * 9]
+          // A length slides along its side to clear the corner names, and is left out if it cannot.
+          const w = textWidth(text, 10.5)
+          const [ux, uy] = [(q.x - p.x) / long, (q.y - p.y) / long]
+          const spot = [0.5, 0.4, 0.6, 0.3, 0.7]
+            .map((k) => ({ k, x: p.x + ux * long * k - o.x * 9, y: p.y + uy * long * k - o.y * 9 }))
+            .find(({ k, x, y }) => {
+              if (Math.min(k, 1 - k) * long < w / 2 + 6) return false
+              const [bw, bh] = [Math.abs(ux) * w + Math.abs(uy) * 9, Math.abs(uy) * w + Math.abs(ux) * 9]
+              return corners.every((c) => !c || overlap(c.box, { x: x - bw / 2, y: y - bh / 2, w: bw, h: bh }) < 4)
+            })
+          if (!spot) return null
+          const { x, y } = spot
           return (
             <text key={l.from} className="length" x={x} y={y + 3.5} textAnchor="middle" transform={`rotate(${turned.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)})`}>
               {text}

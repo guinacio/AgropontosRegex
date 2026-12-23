@@ -9,11 +9,11 @@ import { ReaderError } from '../../reader/index.ts'
 import { fetchStatus, httpReader } from '../../reader/http/client.ts'
 import type { Status } from '../../reader/http/protocol.ts'
 import { pageImage, type Mask, type PageSetup } from '../document/prepare-page.ts'
-import { openFile, openPdf, OpenError, type DocumentSource } from '../document/source.ts'
+import { openFile, openPdf, OpenError, type DocumentSource, type Turns } from '../document/source.ts'
 import { readSample, SAMPLE_TITLES, type SampleId } from './samples.ts'
 
 export type Provenance = 'sample' | 'model' | 'pasted' | 'project'
-export type Dialog = 'paste' | 'settings' | 'export' | 'satellite' | null
+export type Dialog = 'paste' | 'settings' | 'export' | 'satellite' | 'leave' | null
 export type ExportFormat = 'kml' | 'geojson' | 'csv' | 'csv-ne' | 'csv-lonlat' | 'csv-local'
 export type Failure = { code: string; page?: number }
 
@@ -26,6 +26,8 @@ export type Work = {
   /** How many edits are in effect. The rest can be redone. */
   cursor: number
   textLayer: Record<number, string>
+  /** How each page was turned when it was read. The marked places belong to that position. */
+  turns: Record<number, Turns>
   state: DocumentState
   analysis: Analysis
 }
@@ -44,8 +46,14 @@ type Store = {
   work: Work | null
   selected: string | null
   satellite: boolean
+  /** True after the user agreed to ask the tile service about this plot. */
+  satelliteAllowed: boolean
+  /** The work as it was last written to a file. */
+  saved: Pick<Work, 'reading' | 'edits' | 'cursor'> | null
 
   loadStatus(): Promise<void>
+  /** Asks first when something would be lost. */
+  leave(): void
   home(): void
   openSample(id: SampleId): Promise<void>
   openDocument(file: File): Promise<void>
@@ -65,12 +73,13 @@ type Store = {
   select(id: string | null): void
   goToPage(page: number): void
   showDialog(dialog: Dialog, format?: ExportFormat): void
+  allowSatellite(): void
   setSatellite(on: boolean): void
   dismissFailure(): void
   projectFile(): string | null
 }
 
-type Core = Pick<Work, 'title' | 'provenance' | 'reading' | 'edits' | 'cursor' | 'textLayer'>
+type Core = Pick<Work, 'title' | 'provenance' | 'reading' | 'edits' | 'cursor' | 'textLayer' | 'turns'>
 
 function compute(w: Core): Work {
   const state = replay(w.reading, w.edits.slice(0, w.cursor))
@@ -98,7 +107,15 @@ async function textOf(source: DocumentSource, pages: number[]): Promise<Record<n
   return Object.fromEntries(entries)
 }
 
-const setupsFor = (source: DocumentSource): PageSetup[] => Array.from({ length: source.pageCount }, (_, i) => ({ page: i + 1, send: i < 10, turns: 0, masks: [] }))
+const setupsFor = (source: DocumentSource, turns: Record<number, Turns> = {}): PageSetup[] =>
+  Array.from({ length: source.pageCount }, (_, i) => ({ page: i + 1, send: i < 10, turns: turns[i + 1] ?? 0, masks: [] }))
+
+/** A sample nobody edited can be opened again at any time. Anything else would be gone. */
+export const isUnsaved = ({ work, saved }: Pick<Store, 'work' | 'saved'>): boolean =>
+  work !== null && !(work.provenance === 'sample' && work.cursor === 0) && !(saved?.reading === work.reading && saved.edits === work.edits && saved.cursor === work.cursor)
+
+/** Another plot means another location, so the question is asked again. */
+const NO_SATELLITE = { satellite: false, satelliteAllowed: false }
 const baseName = (name: string) => name.replace(/\.[^.]+$/, '')
 
 let reading: AbortController | null = null
@@ -106,14 +123,17 @@ let reading: AbortController | null = null
 let ticket = 0
 
 export const useStore = create<Store>()((set, get) => {
-  const replaceSource = (source: DocumentSource | null) => {
+  const replaceSource = (source: DocumentSource | null, turns: Record<number, Turns> = {}) => {
     const old = get().source
     if (old && old !== source) old.close()
-    return { source, setups: source ? setupsFor(source) : [], page: 1 }
+    return { source, setups: source ? setupsFor(source, turns) : [], page: 1 }
   }
   const change = (next: (w: Work) => Core) => {
-    const { work } = get()
-    if (work) set({ work: compute(next(work)) })
+    const { work, selected } = get()
+    if (!work) return
+    const changed = compute(next(work))
+    const kept = changed.state.parcel.vertices.some((v) => v.id === selected)
+    set({ work: changed, selected: kept ? selected : null })
   }
   const open = async (task: (isCurrent: () => boolean) => Promise<void>) => {
     const mine = ++ticket
@@ -141,15 +161,17 @@ export const useStore = create<Store>()((set, get) => {
     page: 1,
     work: null,
     selected: null,
-    satellite: false,
+    ...NO_SATELLITE,
+    saved: null,
 
     async loadStatus() {
       if (!__DEMO__) set({ status: await fetchStatus() })
     },
+    leave: () => (isUnsaved(get()) && !__DEMO__ ? set({ dialog: 'leave' }) : get().home()),
     home() {
       ticket++
       reading?.abort()
-      set({ ...replaceSource(null), screen: 'start', work: null, selected: null, failure: null, busy: null, dialog: null, satellite: false })
+      set({ ...replaceSource(null), screen: 'start', work: null, saved: null, selected: null, failure: null, busy: null, dialog: null, ...NO_SATELLITE })
     },
     openSample: (id) =>
       open(async (isCurrent) => {
@@ -157,14 +179,14 @@ export const useStore = create<Store>()((set, get) => {
         const source = await openPdf(pdf)
         const textLayer = await textOf(source, setupsFor(source).map((s) => s.page))
         if (!isCurrent()) return source.close()
-        const work = start({ title: SAMPLE_TITLES[id], provenance: 'sample', reading: raw, textLayer })
-        set({ ...replaceSource(source), work, fileName: id, selected: firstProblem(work), screen: 'work', satellite: false })
+        const work = start({ title: SAMPLE_TITLES[id], provenance: 'sample', reading: raw, textLayer, turns: {} })
+        set({ ...replaceSource(source), work, saved: null, fileName: id, selected: firstProblem(work), screen: 'work', ...NO_SATELLITE })
       }),
     openDocument: (file) =>
       open(async (isCurrent) => {
         const source = await openFile(file)
         if (!isCurrent()) return source.close()
-        set({ ...replaceSource(source), fileName: baseName(file.name), work: null, selected: null, screen: 'prepare', satellite: false })
+        set({ ...replaceSource(source), fileName: baseName(file.name), work: null, selected: null, screen: 'prepare', ...NO_SATELLITE })
         void get().loadStatus()
       }),
     attachDocument: (file) =>
@@ -172,7 +194,7 @@ export const useStore = create<Store>()((set, get) => {
         const source = await openFile(file)
         const textLayer = await textOf(source, setupsFor(source).map((s) => s.page))
         if (!isCurrent()) return source.close()
-        set(replaceSource(source))
+        set(replaceSource(source, get().work?.turns))
         change((w) => ({ ...w, textLayer }))
       }),
     openProjectFile: (file) =>
@@ -180,9 +202,9 @@ export const useStore = create<Store>()((set, get) => {
         const result = openProject(await file.text())
         if (!isCurrent()) return
         if (!result.ok) return set({ failure: { code: result.reason } })
-        const { title, reading: raw, edits } = result.project
-        const work = start({ title, provenance: 'project', reading: raw, textLayer: {} }, edits)
-        set({ ...replaceSource(null), work, fileName: baseName(file.name), selected: firstProblem(work), screen: 'work', satellite: false })
+        const { title, reading: raw, edits, turns = {} } = result.project
+        const work = start({ title, provenance: 'project', reading: raw, textLayer: {}, turns }, edits)
+        set({ ...replaceSource(null), work, saved: work, fileName: baseName(file.name), selected: firstProblem(work), screen: 'work', ...NO_SATELLITE })
       }),
     setSetup: (page, patch) => set({ setups: get().setups.map((s) => (s.page === page ? { ...s, ...patch } : s)) }),
     addMask: (page, mask) => set({ setups: get().setups.map((s) => (s.page === page ? { ...s, masks: [...s.masks, mask] } : s)) }),
@@ -201,7 +223,7 @@ export const useStore = create<Store>()((set, get) => {
         // A turned page no longer lines up with the text layer's order, but its digits are the same.
         const textLayer = await textOf(source, chosen.map((s) => s.page))
         if (mine !== ticket) return
-        const work = start({ title: fileName, provenance: 'model', reading: raw, textLayer })
+        const work = start({ title: fileName, provenance: 'model', reading: raw, textLayer, turns: Object.fromEntries(chosen.map((s) => [s.page, s.turns])) })
         set({ work, selected: firstProblem(work), page: chosen[0]!.page, screen: 'work' })
       } catch (e) {
         if (mine === ticket) set({ failure: failureOf(e) })
@@ -211,9 +233,9 @@ export const useStore = create<Store>()((set, get) => {
     },
     cancelReading: () => reading?.abort(),
     usePoints(raw, options, title) {
-      const { source, fileName } = get()
-      const work = start({ title: source ? fileName : title, provenance: 'pasted', reading: raw, textLayer: {} }, Object.keys(options).length ? [{ type: 'options', patch: options }] : [])
-      set({ work, screen: 'work', dialog: null, selected: null, satellite: false, failure: null })
+      const { source, setups, fileName } = get()
+      const work = start({ title: source ? fileName : title, provenance: 'pasted', reading: raw, textLayer: {}, turns: Object.fromEntries(setups.map((s) => [s.page, s.turns])) }, Object.keys(options).length ? [{ type: 'options', patch: options }] : [])
+      set({ work, screen: 'work', dialog: null, selected: null, ...NO_SATELLITE, failure: null })
     },
     edit: (...edits) => change((w) => ({ ...w, edits: [...w.edits.slice(0, w.cursor), ...edits], cursor: w.cursor + edits.length })),
     undo: () => change((w) => ({ ...w, cursor: Math.max(0, w.cursor - 1) })),
@@ -238,11 +260,14 @@ export const useStore = create<Store>()((set, get) => {
     },
     goToPage: (page) => set({ page: Math.min(get().source?.pageCount ?? 1, Math.max(1, page)) }),
     showDialog: (dialog, format) => set({ dialog, ...(format && { exportFormat: format }) }),
+    allowSatellite: () => set({ satellite: true, satelliteAllowed: true, dialog: null }),
     setSatellite: (on) => set({ satellite: on, dialog: null }),
     dismissFailure: () => set({ failure: null }),
     projectFile() {
       const w = get().work
-      return w && saveProject({ title: w.title, reading: w.reading, edits: w.edits.slice(0, w.cursor) })
+      if (!w) return null
+      set({ saved: w })
+      return saveProject({ title: w.title, reading: w.reading, edits: w.edits.slice(0, w.cursor), turns: w.turns })
     },
   }
 })

@@ -25,6 +25,6 @@ export const legibility: Check = ({ parcel, facts }) => {
       details.push({ check: 'legibility', level: 'attention', vertexIds: [s.vertexId], messageKey: 'legibility.textLayer', values })
     }
   }
-  if (!details.length) return [{ check: 'legibility', level: all.length ? 'ok' : 'not-applicable', vertexIds: [], messageKey: whole.length > 40 ? 'legibility.okText' : 'legibility.ok', values: {} }]
+  if (!details.length) return [{ check: 'legibility', level: all.length ? 'ok' : 'not-applicable', vertexIds: [], messageKey: !all.length ? 'legibility.none' : whole.length > 40 ? 'legibility.okText' : 'legibility.ok', values: {} }]
   return [{ check: 'legibility', level: 'attention', vertexIds: [...new Set(details.flatMap((d) => d.vertexIds))], messageKey: 'legibility.fail', values: { count: details.length } }, ...details]
 }

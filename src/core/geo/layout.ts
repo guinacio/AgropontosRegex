@@ -1,6 +1,6 @@
 import type { Crs, Leg, Parcel, Vertex } from '../model/types.ts'
 import { hasPosition, isMeasured, num } from '../model/values.ts'
-import { fromLonLat, isPlaceable, toLonLat, type LonLat } from './crs.ts'
+import { fromLonLat, gridFor, isPlaceable, toLonLat, type LonLat } from './crs.ts'
 import { localPlane, meanPoint, type Geodetic } from './local.ts'
 import { perimeter, signedArea, step, type XY } from './plane.ts'
 
@@ -33,23 +33,41 @@ export function geodeticOf(parcel: Parcel, v: Vertex, height = altitudeOf(parcel
   return { ...toLonLat(parcel.crs, { x: num(v.a)!, y: num(v.b)! }), h: height(v) }
 }
 
+/** `to` places a printed coordinate, `from` a longitude and latitude, and `back` goes from the drawing to the ground. */
 function drawingPlane(parcel: Parcel) {
+  const placeable = isPlaceable(parcel.crs)
   if (parcel.crs.kind === 'utm') {
-    return { to: (v: Vertex): XY => ({ x: num(v.a)!, y: num(v.b)! }), back: (p: XY) => (isPlaceable(parcel.crs) ? toLonLat(parcel.crs, p) : null) }
+    return {
+      to: (v: Vertex): XY => ({ x: num(v.a)!, y: num(v.b)! }),
+      from: (p: LonLat): XY => fromLonLat(parcel.crs, p),
+      back: (p: XY) => (placeable ? toLonLat(parcel.crs, p) : null),
+    }
   }
   const height = altitudeOf(parcel.vertices)
-  const crs = isPlaceable(parcel.crs) ? parcel.crs : RAW
+  const crs = placeable ? parcel.crs : RAW
   const at = (v: Vertex): Geodetic => ({ ...toLonLat(crs, { x: num(v.a)!, y: num(v.b)! }), h: height(v) })
-  const plane = localPlane(meanPoint(parcel.vertices.filter(hasPosition).map(at)))
-  return { to: (v: Vertex) => plane.toPlane(at(v)), back: (p: XY) => (isPlaceable(parcel.crs) ? plane.fromPlane(p) : null) }
+  const origin = meanPoint(parcel.vertices.filter(hasPosition).map(at))
+  const plane = localPlane(origin)
+  return {
+    to: (v: Vertex) => plane.toPlane(at(v)),
+    from: (p: LonLat) => plane.toPlane({ ...p, h: origin.h }),
+    back: (p: XY) => (placeable ? plane.fromPlane(p) : null),
+  }
 }
 
-function walker(parcel: Parcel) {
-  const { crs, bearingKind } = parcel
-  if (crs.kind === 'utm' && bearingKind === 'geodetic' && isPlaceable(crs)) {
+/** Follows a bearing and a distance on the drawing, turning when the bearing uses another north. */
+function walker(parcel: Parcel, plane: ReturnType<typeof drawingPlane>) {
+  const { crs, bearingKind, mode } = parcel
+  // Without a position there is no way to tell one north from another.
+  if (mode === 'unanchored' || !isPlaceable(crs)) return step
+  if (crs.kind === 'utm' && bearingKind === 'geodetic') {
+    return (p: XY, az: number, d: number): XY => plane.from(localPlane({ ...plane.back(p)!, h: 0 }).fromPlane(step({ x: 0, y: 0 }, az, d)))
+  }
+  if (crs.kind === 'geographic' && bearingKind === 'plane') {
     return (p: XY, az: number, d: number): XY => {
-      const start = toLonLat(crs, p)
-      return fromLonLat(crs, localPlane({ ...start, h: 0 }).fromPlane(step({ x: 0, y: 0 }, az, d)))
+      const start = plane.back(p)!
+      const grid = gridFor(start)
+      return plane.from(toLonLat(grid, step(fromLonLat(grid, start), az, d)))
     }
   }
   return step
@@ -59,7 +77,7 @@ export function layout(parcel: Parcel): Layout {
   const { vertices, legs, mode } = parcel
   const n = vertices.length
   const plane = drawingPlane(parcel)
-  const walk = walker(parcel)
+  const walk = walker(parcel, plane)
   const points: (XY | null)[] = vertices.map((v) => (hasPosition(v) ? plane.to(v) : null))
   const derived = points.map((p) => p === null)
   if (mode === 'unanchored' && n > 0 && legs.some(isMeasured)) points[0] = { x: 0, y: 0 }
@@ -79,10 +97,12 @@ export function layout(parcel: Parcel): Layout {
   let gap: XY | null = null
   if (mode !== 'coordinates' && n > 2 && legs.every(isMeasured)) {
     const start = Math.max(0, vertices.findIndex(hasPosition))
-    const origin = points[start]!
-    let p = origin
-    for (let k = 0; k < n; k++) p = go(p, legs[(start + k) % n]!, false)
-    gap = { x: p.x - origin.x, y: p.y - origin.y }
+    const origin = points[start]
+    if (origin) {
+      let p = origin
+      for (let k = 0; k < n; k++) p = go(p, legs[(start + k) % n]!, false)
+      gap = { x: p.x - origin.x, y: p.y - origin.y }
+    }
   }
 
   return {
@@ -105,8 +125,7 @@ export function measures(parcel: Parcel, l: Layout): Measures {
   const height = altitudeOf(parcel.vertices)
   const geo = (l.lonLat as LonLat[]).map((p, i) => ({ ...p, h: height(parcel.vertices[i]!) }))
   const local = localPlane(meanPoint(geo))
-  const zone = Math.floor((geo[0]!.lon + 180) / 6) + 1
-  const grid: Crs = { datum: 'SIRGAS2000', kind: 'utm', zone, hemisphere: geo[0]!.lat < 0 ? 'S' : 'N' }
+  const grid = gridFor(geo[0]!)
   const utm = parcel.crs.kind === 'utm' ? ring : geo.map((p) => fromLonLat(grid, p))
   return {
     perimeterM: perimeter(ring),

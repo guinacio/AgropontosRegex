@@ -27,8 +27,11 @@ export type ZoneInfo = { zone?: number; hemisphere?: Hemisphere; meridian?: numb
 /** Reads "Meridiano Central 45° WGr, fuso 23S", "MC -39", "Zona 22 N". */
 export function parseZone(text: string): ZoneInfo {
   const s = plain(text)
-  const mc = /(?:meridiano(?:\s+central)?|m\.?\s?c\.?)\D{0,12}?(-?\s?\d{2})\b/.exec(s) ?? /(\d{2})\s*[°º]?\s*(?:w\.?\s*gr|wgr|w\b|oeste)/.exec(s)
-  const zn = /(?:fuso|zona|zone|utm)\D{0,6}?(\d{2})\s*[-,]?\s*([a-z]{0,8})/.exec(s) ?? /^\s*(\d{2})\s*[-,]?\s*([a-z])\s*$/.exec(s)
+  const mc = /(?:meridiano(?:\s+central)?|\bm\.?\s?c\b\.?)\D{0,12}?(-?\s?\d{2})\b/.exec(s) ?? /(\d{2})\s*[°º]?\s*(?:w\.?\s*gr|wgr|w\b|oeste)/.exec(s)
+  // "UTM" often stands before a datum, so its number only counts when it can be a zone in Brazil.
+  const zn = [/(?:fuso|zona|zone)\D{0,6}?(\d{2})(?!\d)\s*[-,]?\s*([a-z]{0,8})/, /utm\D{0,6}?(\d{2})(?!\d)\s*[-,]?\s*([a-z]{0,8})/, /^\s*(\d{2})\s*[-,]?\s*([a-z])\s*$/]
+    .map((r) => r.exec(s))
+    .find((m) => m && Number(m[1]) >= 18 && Number(m[1]) <= 25)
   const meridian = mc ? -Math.abs(Number(mc[1]!.replace(/\s/g, ''))) : undefined
   const fromMeridian = meridian === undefined ? undefined : (zoneOfMeridian(meridian) ?? undefined)
   const printed = zn ? Number(zn[1]) : undefined

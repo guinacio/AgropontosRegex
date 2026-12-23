@@ -33,7 +33,16 @@ export const shape: Check = ({ parcel }) => {
     details.push({ check: 'shape', level: 'error', vertexIds: [s.vertexId], messageKey: `shape.${problem(s, geographic)}`, values: { label: label(s.vertexId), field: s.field, text: s.value.source?.text ?? '' } })
   }
 
-  if (!geographic) {
+  if (geographic) {
+    for (const field of ['a', 'b'] as const) {
+      const column = all.filter((s) => s.field === field && s.value.value !== null)
+      if (column.length < 4) continue
+      const usual = 10 ** (-mode(column.map((s) => Math.round(-Math.log10(s.value.step) * 10)))! / 10)
+      for (const s of column) {
+        if (s.value.step > usual * 2) details.push({ check: 'shape', level: 'attention', vertexIds: [s.vertexId], messageKey: 'shape.precision', values: { label: label(s.vertexId), field, text: s.value.source?.text ?? '' } })
+      }
+    }
+  } else {
     for (const field of ['a', 'b'] as const) {
       const column = all.filter((s) => s.field === field && s.value.value !== null)
       if (column.length < 4) continue
@@ -51,7 +60,7 @@ export const shape: Check = ({ parcel }) => {
       }
     }
   }
-  if (!details.length) return [{ check: 'shape', level: all.length ? 'ok' : 'not-applicable', vertexIds: [], messageKey: 'shape.ok', values: { count: all.length } }]
+  if (!details.length) return [{ check: 'shape', level: all.length ? 'ok' : 'not-applicable', vertexIds: [], messageKey: all.length ? 'shape.ok' : 'shape.none', values: { count: all.length } }]
   const level = details.some((d) => d.level === 'error') ? 'error' : 'attention'
   return [{ check: 'shape', level, vertexIds: [...new Set(details.flatMap((d) => d.vertexIds))], messageKey: 'shape.fail', values: { count: details.length } }, ...details]
 }

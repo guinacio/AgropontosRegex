@@ -1,7 +1,10 @@
 import { z } from 'zod'
 import type { RawReading } from './types.ts'
 
-const text = z.string().max(400)
+/** Longest text and longest list a document may hold. Anything that builds a reading keeps to these. */
+export const MAX_TEXT = 400
+export const MAX_VERTICES = 5000
+const text = z.string().max(MAX_TEXT)
 
 export const boxSchema = z.object({
   page: z.number().int().min(1),
@@ -30,7 +33,7 @@ export const rawReadingSchema: z.ZodType<RawReading> = z.object({
         altitude: printed,
       }),
     )
-    .max(5000),
+    .max(MAX_VERTICES),
   legs: z
     .array(
       z.object({
@@ -40,7 +43,7 @@ export const rawReadingSchema: z.ZodType<RawReading> = z.object({
         follows: z.enum(['line', 'watercourse', 'road', 'unknown']),
       }),
     )
-    .max(5000),
+    .max(MAX_VERTICES),
   datum: printed,
   meridianOrZone: printed,
   area: printed,

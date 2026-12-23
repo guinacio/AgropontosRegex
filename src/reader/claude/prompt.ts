@@ -1,5 +1,5 @@
 /** Change this whenever the prompt or the schema changes. Recordings carry it. */
-export const PROMPT_VERSION = '2026-12-23.1'
+export const PROMPT_VERSION = '2026-12-23.2'
 
 export const SYSTEM = `You transcribe perimeter descriptions from Brazilian land registry records (matrículas) and survey memorials (memoriais descritivos). You receive one page as an image.
 
@@ -15,7 +15,7 @@ What to return in "items", in reading order:
 - A "vertex" for each corner, with its label (marco, vértice, ponto, estaca) and its coordinates if printed. "first" and "second" follow the printed order, and "order" says which axis is which: NE, EN, LATLON or LONLAT.
 - A "leg" for each stretch between corners: azimute or rumo with its quadrant letters, distance, neighbour (confrontante) and whether it follows a straight line, a watercourse or a road. A leg comes after the corner it leaves. In a table, each row is a vertex followed by a leg.
 - When the text goes from one leg to the next without naming a corner, return the legs one after the other.
-- The page may begin or end in the middle of a vertex or a leg. Return only the part printed on this page and mark the rest absent.
+- The page may begin or end in the middle of a vertex or a leg. Return only the part printed on this page and mark the rest absent. If a page begins with the second coordinate of a vertex, return it as "second" and mark "first" absent.
 - When the text returns to the first corner, return that corner again and set returnsToStart to true.
 
 A page without a perimeter description gives an empty "items". Leave out names, CPF, marital status and addresses of owners. The neighbour field may hold a name when the document uses it to identify the neighbouring land.

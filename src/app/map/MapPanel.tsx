@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense } from 'react'
 import { useText } from '../i18n/index.ts'
 import { useStore } from '../state/store.ts'
 import { Drawing } from './Drawing.tsx'
@@ -7,8 +7,7 @@ const SatelliteMap = lazy(() => import('./SatelliteMap.tsx'))
 
 export function MapPanel() {
   const t = useText()
-  const { work, satellite, setSatellite, showDialog } = useStore()
-  const [asked, setAsked] = useState(false)
+  const { work, satellite, satelliteAllowed, setSatellite, showDialog } = useStore()
   if (!work) return null
   const placed = work.analysis.layout.lonLat.length > 0 && work.analysis.layout.lonLat.every((p) => p !== null)
   return (
@@ -31,9 +30,8 @@ export function MapPanel() {
           title={placed ? undefined : t.map.unavailable}
           onClick={() => {
             // The first time, say who learns the location. After a yes, it is a plain switch.
-            if (asked) return setSatellite(true)
-            setAsked(true)
-            showDialog('satellite')
+            if (satelliteAllowed) setSatellite(true)
+            else showDialog('satellite')
           }}
         >
           {t.map.satellite}

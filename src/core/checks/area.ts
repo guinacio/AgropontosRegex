@@ -1,21 +1,25 @@
 import type { XY } from '../geo/plane.ts'
 import { crossings } from '../geo/plane.ts'
-import { coordinateNoise } from './legs.ts'
+import { closing } from './closure.ts'
+import { coordinateStep } from './legs.ts'
 import type { Check, CheckInput } from './context.ts'
 
 /** Three standard deviations of the area when each printed coordinate is rounded, in hectares. */
 function roundingHa({ parcel, layout }: CheckInput): number {
   const ring = layout.points as XY[]
   const n = ring.length
-  const travelled = parcel.mode !== 'coordinates' && layout.gap ? Math.hypot(layout.gap.x, layout.gap.y) : 0
-  const sigma = coordinateNoise(parcel) / Math.SQRT2 / Math.sqrt(12) + travelled / 2
+  // The start of a traverse moves the whole plot, not its area. What is left open at the end does change it.
+  const travelled = parcel.mode !== 'coordinates' && layout.gap ? Math.hypot(layout.gap.x, layout.gap.y) / 2 : null
   const sum = ring.reduce((s, _, i) => {
     const [p, q] = [ring[(i - 1 + n) % n]!, ring[(i + 1) % n]!]
-    return s + ((q.x - p.x) ** 2 + (q.y - p.y) ** 2) / 4
+    const sigma = travelled ?? coordinateStep(parcel, parcel.vertices[i]!) / Math.sqrt(12)
+    return s + (sigma ** 2 * ((q.x - p.x) ** 2 + (q.y - p.y) ** 2)) / 4
   }, 0)
-  return (3 * sigma * Math.sqrt(sum)) / 1e4
+  return (3 * Math.sqrt(sum)) / 1e4
 }
 
+/** Rounding above this share of the number makes a comparison meaningless. */
+export const COARSE = 0.05
 export const ATTENTION_LIMIT = 0.005
 
 export const area: Check = (input) => {
@@ -39,7 +43,10 @@ export const area: Check = (input) => {
   }
   // A straight line in place of a stream makes the area a guess, whether or not it happens to match.
   if (layout.assumedLegs.length) return one('not-applicable', 'area.assumed', values)
+  if (parcel.mode !== 'coordinates' && closing(input)?.level === 'error') return one('not-applicable', 'area.gap', values)
+  const rounding = roundingHa(input)
+  if (rounding > stated * COARSE) return one('not-applicable', 'area.coarse', values)
   const off = Math.abs(calculated - stated)
-  if (off <= parcel.statedAreaHa!.step / 2 + roundingHa(input) + 1e-9) return one('ok', 'area.ok', values)
+  if (off <= parcel.statedAreaHa!.step / 2 + rounding + 1e-9) return one('ok', 'area.ok', values)
   return one(off <= stated * ATTENTION_LIMIT ? 'attention' : 'error', 'area.differs', { ...values, percent: (off / stated) * 100 })
 }

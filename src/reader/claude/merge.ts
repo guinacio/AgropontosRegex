@@ -17,19 +17,32 @@ function toPrinted(p: PagePrinted, page: ReadPage): Printed | null {
 
 const same = (a: string, b: string) => a.replace(/\s+/g, '').toLowerCase() === b.replace(/\s+/g, '').toLowerCase()
 
-/** Keeps the first text. Two pages that print different values make it doubtful. */
+/** The same print read twice may differ in a character or two. More than that is another number. */
+function near(a: Printed | null, b: Printed | null): boolean {
+  if (!a || !b || same(a.text, b.text)) return true
+  if (a.legible === 'unreadable' || b.legible === 'unreadable') return true
+  return a.text.length > 4 && a.text.length === b.text.length && [...a.text].filter((c, i) => c !== b.text[i]).length <= 2
+}
+
+/** Keeps the first text that can be read. Two pages that print different values make it doubtful. */
 function join(a: Printed | null, b: Printed | null): Printed | null {
   if (!a || !b) return a ?? b
+  if (a.legible === 'unreadable' || b.legible === 'unreadable') return a.legible === 'unreadable' ? b : a
   return same(a.text, b.text) ? a : { ...a, legible: 'doubtful' }
 }
 
-const joinVertex = (a: RawVertex, b: RawVertex): RawVertex => ({
-  label: a.label ?? b.label,
-  first: join(a.first, b.first),
-  second: join(a.second, b.second),
-  order: a.order ?? b.order,
-  altitude: join(a.altitude, b.altitude),
-})
+function joinVertex(a: RawVertex, b: RawVertex, split = false): RawVertex {
+  // Cut between its two coordinates, the second one may come back as the first of its page.
+  const late = split && a.first && !a.second && b.first && !b.second && !same(a.first.text, b.first.text)
+  const c = late ? { ...b, first: null, second: b.first } : b
+  return {
+    label: a.label ?? c.label,
+    first: join(a.first, c.first),
+    second: join(a.second, c.second),
+    order: a.order ?? c.order,
+    altitude: join(a.altitude, c.altitude),
+  }
+}
 const joinLeg = (a: RawLeg, b: RawLeg): RawLeg => ({
   bearing: join(a.bearing, b.bearing),
   distance: join(a.distance, b.distance),
@@ -41,6 +54,13 @@ const blankLeg: RawLeg = { bearing: null, distance: null, neighbour: null, follo
 /** Two halves of one thing cut by a page break share no field. */
 const halves = (a: RawLeg, b: RawLeg) => !(a.bearing && b.bearing) && !(a.distance && b.distance)
 const sameLabel = (a: RawVertex, b: RawVertex) => !!a.label && !!b.label && same(a.label.text, b.label.text)
+
+/** "marco" can be any corner and "P-?" can be several, so such names never join two corners by themselves. */
+function sameCorner(a: RawVertex, b: RawVertex): boolean {
+  if (!sameLabel(a, b) || !near(a.first, b.first) || !near(a.second, b.second)) return false
+  const name = a.label!.text
+  return (/\d/.test(name) && !name.includes('?')) || (!!a.first && !!b.first && !!a.second && !!b.second)
+}
 
 export function mergePages(pages: ReadPage[]): RawReading {
   const vertices: RawVertex[] = []
@@ -64,8 +84,8 @@ export function mergePages(pages: ReadPage[]): RawReading {
         const order: CoordinateOrder | null = item.order === 'unknown' ? null : item.order
         const v: RawVertex = { label: p(item.label), first: p(item.first), second: p(item.second), order, altitude: p(item.altitude) }
         const current = vertices[at]
-        const known = vertices.findIndex((x) => sameLabel(x, v))
-        if (broken && previous!.kind === 'vertex' && current && (!v.label || sameLabel(current, v))) vertices[at] = joinVertex(current, v)
+        const known = vertices.findIndex((x) => sameCorner(x, v))
+        if (broken && previous!.kind === 'vertex' && current && (!v.label || sameLabel(current, v))) vertices[at] = joinVertex(current, v, true)
         else if (known >= 0) {
           vertices[known] = joinVertex(vertices[known]!, v)
           // Naming the first corner again after others closes the ring.

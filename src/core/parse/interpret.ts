@@ -92,6 +92,9 @@ function crsOf(raw: RawReading, options: InterpretOptions, geographic: boolean, 
   return { datum, kind: 'utm', ...(zone !== undefined && { zone }), ...(hemisphere && { hemisphere }) }
 }
 
+/** A stream or road with no measurements is still a stretch of the perimeter. */
+const blank = (l: RawReading['legs'][number] | undefined) => !l || !(present(l.bearing) || present(l.distance) || present(l.neighbour) || l.follows === 'watercourse' || l.follows === 'road')
+
 export function interpret(raw: RawReading, options: InterpretOptions = {}): Parcel {
   const mark = documentMark(raw, options)
   const geographic = looksGeographic(raw)
@@ -102,14 +105,27 @@ export function interpret(raw: RawReading, options: InterpretOptions = {}): Parc
   let source = raw.vertices
   const legsRaw = [...raw.legs]
   // A list that repeats the first label at the end closes the ring. It is not one more vertex.
-  const [head, tail] = [source[0]?.label?.text.trim(), source.at(-1)?.label?.text.trim()]
+  const [first, last] = [source[0], source.at(-1)]
   let closes = raw.returnsToStart
-  if (source.length > 3 && head && head === tail) {
-    source = source.slice(0, -1)
-    closes = true
+  const name = first?.label?.text.trim()
+  const named = source.filter((v) => v.label?.text.trim() === name).length
+  // When every corner is called "marco", only the document can say that the last one is the first.
+  if (source.length > 3 && first && name && name === last!.label?.text.trim() && (raw.returnsToStart || named === 2) && blank(legsRaw[source.length - 1])) {
+    const read = (p: Printed | null, isA: boolean) => (present(p) ? (geographic ? (isA ? readers.longitude : readers.latitude) : metres)(p.text) : null)
+    const near = (p: Printed | null, q: Printed | null, isA: boolean) => {
+      const [s, t] = [read(p, isA), read(q, isA)]
+      return !s || !t || Math.abs(s.value - t.value) <= 1.5 * Math.max(s.step, t.step)
+    }
+    // The same name in another place is a disagreement to show, not a repetition to drop.
+    closes = near(first.first, last!.first, aFirst) && near(first.second, last!.second, !aFirst)
+    if (closes) source = source.slice(0, -1)
   }
 
-  const count = Math.max(source.length, closes ? legsRaw.length : legsRaw.length ? legsRaw.length + 1 : 0)
+  // An open traverse ends at one more corner than it has legs. A list of coordinates already names every corner.
+  const lastLeg = legsRaw.findLastIndex((l) => !blank(l))
+  const listed = source.filter((v) => present(v.first) && present(v.second)).length
+  const traverse = listed < 2 || listed * 2 < source.length
+  const count = Math.max(source.length, closes ? lastLeg + 1 : traverse && lastLeg >= 0 ? lastLeg + 2 : 0)
   const vertices: Vertex[] = Array.from({ length: count }, (_, i) => {
     const v = source[i]
     const [pa, pb] = v ? (aFirst ? [v.first, v.second] : [v.second, v.first]) : [null, null]

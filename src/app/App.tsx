@@ -5,10 +5,10 @@ import { useText, useToggleLanguage } from './i18n/index.ts'
 import { MapPanel } from './map/MapPanel.tsx'
 import { ChecksPanel } from './review/ChecksPanel.tsx'
 import { CorrectionCard } from './review/CorrectionCard.tsx'
-import { ExportDialog, PasteDialog, SatelliteDialog, SettingsDialog } from './review/dialogs.tsx'
+import { ExportDialog, LeaveDialog, PasteDialog, SatelliteDialog, SettingsDialog } from './review/dialogs.tsx'
 import { StartScreen } from './start/StartScreen.tsx'
 import { marksOf } from './state/marks.ts'
-import { useStore } from './state/store.ts'
+import { isUnsaved, useStore } from './state/store.ts'
 import { PointsTable } from './table/PointsTable.tsx'
 import { Close, Download, Logo, Redo, Undo } from './ui/icons.tsx'
 import { fileNameOf, saveFile } from './ui/save-file.ts'
@@ -16,11 +16,11 @@ import { fileNameOf, saveFile } from './ui/save-file.ts'
 function Header() {
   const t = useText()
   const toggle = useToggleLanguage()
-  const { screen, work, home, undo, redo, showDialog, projectFile, fileName } = useStore()
+  const { screen, work, leave, undo, redo, showDialog, projectFile, fileName } = useStore()
   const empty = !work?.state.parcel.vertices.length
   return (
     <header className="top">
-      <button type="button" className="logo" onClick={home} aria-label={`AgroPontos. ${t.header.home}`}>
+      <button type="button" className="logo" onClick={leave} aria-label={`AgroPontos. ${t.header.home}`}>
         <Logo /> AgroPontos
       </button>
       <div className="title">{screen === 'work' ? work?.title : screen === 'prepare' ? fileName : ''}</div>
@@ -106,8 +106,8 @@ export function App() {
     window.addEventListener('keydown', keys)
     return () => window.removeEventListener('keydown', keys)
   }, [undo, redo])
-  // Edits live only in this page until they are saved, so closing it asks first.
-  const unsaved = !__DEMO__ && (work?.cursor ?? 0) > 0
+  // The work lives only in this page until it is saved, so closing it asks first.
+  const unsaved = useStore(isUnsaved) && !__DEMO__
   useEffect(() => {
     if (!unsaved) return
     const ask = (e: BeforeUnloadEvent) => e.preventDefault()
@@ -123,6 +123,7 @@ export function App() {
       {dialog === 'paste' && <PasteDialog onClose={close} />}
       {dialog === 'settings' && work && <SettingsDialog onClose={close} />}
       {dialog === 'export' && work && <ExportDialog onClose={close} />}
+      {dialog === 'leave' && <LeaveDialog onClose={close} />}
       {dialog === 'satellite' && <SatelliteDialog onClose={close} />}
     </>
   )

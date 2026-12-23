@@ -7,7 +7,7 @@ export const isMeasured = (l: Leg): boolean => num(l.bearing) !== null && num(l.
 
 /** Coordinates when at least half the vertices bring their own, a traverse otherwise. */
 export function modeOf(vertices: Vertex[]): ParcelMode {
-  const placed = vertices.filter((v) => v.a !== null && v.b !== null).length
+  const placed = vertices.filter(hasPosition).length
   if (placed === 0) return 'unanchored'
   return placed * 2 >= vertices.length && placed >= 2 ? 'coordinates' : 'anchored'
 }

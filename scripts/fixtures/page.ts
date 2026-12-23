@@ -118,7 +118,9 @@ export class Sheet {
       if (!line.length) return
       if (this.y < 58) this.newPage()
       const natural = line.reduce((s, u) => s + unitWidth(u), 0)
-      const between = align === 'justify' && !last && line.length > 1 ? (room - natural) / (line.length - 1) : space
+      const wide = (room - natural) / (line.length - 1)
+      // A line with few words stays ragged, as stretching it would look wrong.
+      const between = align === 'justify' && !last && line.length > 1 && wide < space * 3.2 ? wide : space
       let x = this.margin + (align === 'center' ? (room - natural - space * (line.length - 1)) / 2 : 0)
       for (const u of line) {
         for (const w of u) {

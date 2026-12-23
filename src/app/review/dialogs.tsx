@@ -3,8 +3,9 @@ import { openCounts, type ExportInput } from '../../core/export/common.ts'
 import { toCsv } from '../../core/export/csv.ts'
 import { toGeoJson } from '../../core/export/geojson.ts'
 import { toKml } from '../../core/export/kml.ts'
-import type { Edit } from '../../core/edit/edits.ts'
-import type { AreaMethod, BearingKind, Datum, Hemisphere, RawReading } from '../../core/model/types.ts'
+import { optionsPatch, type Edit } from '../../core/edit/edits.ts'
+import { MAX_TEXT } from '../../core/model/schema.ts'
+import type { AreaMethod, BearingKind, CoordinateOrder, Datum, Hemisphere, RawReading } from '../../core/model/types.ts'
 import { interpret, type InterpretOptions } from '../../core/parse/interpret.ts'
 import { readPoints } from '../../core/parse/points.ts'
 import { useText } from '../i18n/index.ts'
@@ -39,7 +40,9 @@ export function PasteDialog({ onClose }: { onClose(): void }) {
   const [text, setText] = useState('')
   const [datum, setDatum] = useState<Datum>('SIRGAS2000')
   const [zone, setZone] = useState('')
-  const { count, skipped, reading } = useMemo(() => readPoints(text), [text])
+  const [order, setOrder] = useState<CoordinateOrder | null>(null)
+  const { needsOrder } = useMemo(() => readPoints(text), [text])
+  const { count, skipped, reading } = useMemo(() => readPoints(text, needsOrder ? order : null), [text, needsOrder, order])
   const geographic = count > 0 && interpret(reading).crs.kind === 'geographic'
   return (
     <Modal title={t.paste.title} onClose={onClose} wide>
@@ -64,10 +67,21 @@ export function PasteDialog({ onClose }: { onClose(): void }) {
             </select>
           </label>
           {!geographic && <ZoneSelect value={zone} onChange={setZone} empty={t.settings.alqueireAsk} />}
+          {needsOrder && (
+            <label>
+              {t.paste.order}
+              <select value={order ?? ''} onChange={(e) => setOrder((e.target.value || null) as CoordinateOrder | null)}>
+                <option value="">{t.settings.alqueireAsk}</option>
+                <option value="EN">E, N</option>
+                <option value="NE">N, E</option>
+              </select>
+              <small>{t.paste.orderHint}</small>
+            </label>
+          )}
         </div>
         <footer>
           <button type="button" className="secondary" onClick={onClose}>{t.common.cancel}</button>
-          <button type="submit" className="primary" disabled={count === 0}>{t.paste.use(count)}</button>
+          <button type="submit" className="primary" disabled={count === 0 || (needsOrder && !order)}>{t.paste.use(count)}</button>
         </footer>
       </form>
     </Modal>
@@ -101,7 +115,7 @@ export function SettingsDialog({ onClose }: { onClose(): void }) {
       <form
         onSubmit={(e) => {
           e.preventDefault()
-          const edits: Edit[] = [{ type: 'options', patch: { ...draft, rotationDeg: turned || undefined } }]
+          const edits: Edit[] = [{ type: 'options', patch: optionsPatch({ ...draft, rotationDeg: turned || undefined }) }]
           if (needsStart && start.a.trim() && start.b.trim()) {
             edits.push({ type: 'field', vertexId: first.id, field: 'a', text: start.a }, { type: 'field', vertexId: first.id, field: 'b', text: start.b })
           }
@@ -136,11 +150,11 @@ export function SettingsDialog({ onClose }: { onClose(): void }) {
             <div className="fields">
               <label>
                 {t.table.e}
-                <input inputMode="decimal" value={start.a} onChange={(e) => setStart({ ...start, a: e.target.value })} />
+                <input inputMode="decimal" maxLength={MAX_TEXT} value={start.a} onChange={(e) => setStart({ ...start, a: e.target.value })} />
               </label>
               <label>
                 {t.table.n}
-                <input inputMode="decimal" value={start.b} onChange={(e) => setStart({ ...start, b: e.target.value })} />
+                <input inputMode="decimal" maxLength={MAX_TEXT} value={start.b} onChange={(e) => setStart({ ...start, b: e.target.value })} />
               </label>
             </div>
             <small>{t.settings.startHint}</small>
@@ -223,15 +237,29 @@ export function ExportDialog({ onClose }: { onClose(): void }) {
   )
 }
 
+export function LeaveDialog({ onClose }: { onClose(): void }) {
+  const t = useText()
+  const { home } = useStore()
+  return (
+    <Modal title={t.leave.title} onClose={onClose}>
+      <p>{t.leave.text}</p>
+      <footer>
+        <button type="button" className="secondary" onClick={onClose}>{t.common.cancel}</button>
+        <button type="button" className="primary" onClick={home}>{t.leave.go}</button>
+      </footer>
+    </Modal>
+  )
+}
+
 export function SatelliteDialog({ onClose }: { onClose(): void }) {
   const t = useText()
-  const { setSatellite } = useStore()
+  const { allowSatellite } = useStore()
   return (
     <Modal title={t.map.noticeTitle} onClose={onClose}>
       <p>{t.map.notice}</p>
       <footer>
         <button type="button" className="secondary" onClick={onClose}>{t.common.cancel}</button>
-        <button type="button" className="primary" onClick={() => setSatellite(true)}>{t.map.turnOn}</button>
+        <button type="button" className="primary" onClick={allowSatellite}>{t.map.turnOn}</button>
       </footer>
     </Modal>
   )

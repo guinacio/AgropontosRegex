@@ -40,5 +40,8 @@ export function fromLonLat(crs: Crs, p: LonLat): XY {
   return { x, y }
 }
 
+/** The SIRGAS 2000 UTM grid a point falls in. */
+export const gridFor = ({ lon, lat }: LonLat): Crs => ({ datum: 'SIRGAS2000', kind: 'utm', zone: Math.floor((lon + 180) / 6) + 1, hemisphere: lat < 0 ? 'S' : 'N' })
+
 /** A generous rectangle around Brazil, islands included. It catches a wrong zone, not a wrong farm. */
 export const inBrazil = ({ lon, lat }: LonLat) => lon > -74.1 && lon < -28.5 && lat > -33.9 && lat < 5.4
