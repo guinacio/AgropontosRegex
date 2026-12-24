@@ -57,7 +57,7 @@ The sample readings shown in the app are written by hand and labelled that way. 
 On 24 December 2026 `claude-opus-5-6` read the seven fictitious documents once. Its answers are in `fixtures/*/model-reading.json`.
 
 - On `utm-misread`, `utm-prose`, `sigef-table`, `two-pages` and `sad69-traverse`, every corner name, coordinate, altitude, bearing, distance, datum, area and perimeter matched what is printed. `pnpm record` counts a value as different when the model keeps the unit ("220,21 m").
-- On `rumos-1978` it listed the closing point as a seventh corner, so the app cannot close the shape or compare the area.
+- On `rumos-1978` it returned the first corner again at the end, as asked, but described it in other words ("marco onde teve início"). The app recognises this as the first corner, so it finds the six corners and gives the same results for segments, area and closure as with the hand-written reading.
 - It returned no corners for `not-a-matricula`.
 
 One run on fictitious documents does not measure accuracy on real ones. `pnpm record` repeats it; it needs a key and costs money.

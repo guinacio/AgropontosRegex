@@ -8,8 +8,8 @@ import { parseRecording, recordedReader } from '../../src/reader/recorded/index.
 
 const root = new URL('../../fixtures/', import.meta.url)
 const load = (id: string, file: string) => JSON.parse(readFileSync(new URL(`${id}/${file}`, root), 'utf8'))
-const open = (id: string) => {
-  const { reading } = parseRecording(load(id, 'reading.json'))
+const open = (id: string, file = 'reading.json') => {
+  const { reading } = parseRecording(load(id, file))
   const { parcel } = replay(reading, [])
   const facts = { ...noFacts, meridianOrZone: reading.meridianOrZone, mark: documentMark(reading, {}) }
   return { reading, parcel, analysis: analyse(parcel, facts), truth: load(id, 'truth.json') }
@@ -52,6 +52,13 @@ test('rumos-1978 gives a shape with no place, and says what could not be checked
   expect(analysis.layout.points.every(Boolean)).toBe(true)
   expect(analysis.layout.assumedLegs).toEqual([5])
   expect(['segments', 'area', 'closure', 'reference'].map((c) => headline(analysis.findings, c as 'area').messageKey)).toEqual(['segments.none', 'area.alqueire', 'closure.assumed', 'reference.unanchored'])
+})
+
+test('the model reading of rumos-1978 gives the same corners and verdicts as the hand-written one', () => {
+  const [model, written] = [open('rumos-1978', 'model-reading.json'), open('rumos-1978')]
+  expect(model.reading.vertices).toHaveLength(7)
+  expect(model.parcel.vertices).toHaveLength(6)
+  for (const check of ['segments', 'area', 'closure'] as const) expect(headline(model.analysis.findings, check)).toEqual(headline(written.analysis.findings, check))
 })
 
 test('not-a-matricula gives nothing', () => expect(open('not-a-matricula').parcel.vertices).toEqual([]))
