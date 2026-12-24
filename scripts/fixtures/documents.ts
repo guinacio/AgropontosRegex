@@ -203,7 +203,11 @@ async function twoPages(): Promise<Fixture> {
     if (names[i]) t += `confrontando com {c${i}|${names[i][0]}}, `
     return t + `com os seguintes azimutes e distâncias: {az${i}|${az[i]}} e {d${i}|${d[i]}} m até o vértice `
   }
-  for (let i = 0; i < labels.length; i++) text += piece(i)
+  // `piece` restarts `text` at the page break, so it must run before `text` is read.
+  for (let i = 0; i < labels.length; i++) {
+    const part = piece(i)
+    text += part
+  }
   s.paragraph(`${text} **${labels[0]}**, ponto inicial da descrição deste perímetro.`)
   const r = new Reader(s.boxes)
   return {

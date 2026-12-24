@@ -52,7 +52,15 @@ A *matrícula* holds names, CPF numbers and addresses, so:
 
 ## How well does it read?
 
-Not measured yet. The sample readings were written by hand and are labelled that way in the app; no model has read them. `pnpm record` reads every fictitious document with the live model, stores the answers and prints the share of exact matches per field. It needs a key and costs money.
+The sample readings shown in the app are written by hand and labelled that way. They are not the model's answers: `utm-misread`, for example, has a wrong digit on purpose.
+
+On 24 December 2026 `claude-opus-5-6` read the seven fictitious documents once. Its answers are in `fixtures/*/model-reading.json`.
+
+- On `utm-misread`, `utm-prose`, `sigef-table`, `two-pages` and `sad69-traverse`, every corner name, coordinate, altitude, bearing, distance, datum, area and perimeter matched what is printed. `pnpm record` counts a value as different when the model keeps the unit ("220,21 m").
+- On `rumos-1978` it listed the closing point as a seventh corner, so the app cannot close the shape or compare the area.
+- It returned no corners for `not-a-matricula`.
+
+One run on fictitious documents does not measure accuracy on real ones. `pnpm record` repeats it; it needs a key and costs money.
 
 ## Develop
 
