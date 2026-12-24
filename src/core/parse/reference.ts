@@ -62,3 +62,18 @@ export function parseCalculation(text: string): { bearingKind: BearingKind; area
         : 'unknown'
   return { bearingKind, areaMethod: local ? 'local' : utm ? 'utm' : 'unknown' }
 }
+
+const numbers = (s: string) => (s.match(/\d+/g) ?? []).map(Number)
+
+/** Whether a corner is described as the one where the perimeter began: "marco onde teve início", "ponto de partida". */
+export function namesStart(label: string, first: string): boolean {
+  const s = plain(label)
+  const m = /\b(?:inicio|inicial|iniciou|comeco|comecou|principio|principiou|de partida|partiu)\b/.exec(s)
+  if (!m) return false
+  // "A 20 m do marco inicial" and "junto ao ponto de partida" are other places. So is a corner with its own number.
+  if (/\b(?:junto|proxim[oa]|perto|distante|dista|antes)\b/.test(s.slice(0, m.index))) return false
+  if (numbers(label).some((n) => !numbers(first).includes(n))) return false
+  // "Início da estrada" is where something else begins.
+  const of = /^\s+(?:(?:d?[aeo]s?|d?est[ae]s?|presente)\s+)+(\w+)/.exec(s.slice(m.index + m[0].length))
+  return !of || /^(?:descricao|perimetro|divisas?|demarcacao|medicao|levantamento|caminhamento|memorial)$/.test(of[1]!)
+}

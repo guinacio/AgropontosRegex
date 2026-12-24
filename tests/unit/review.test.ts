@@ -109,6 +109,32 @@ describe('a list that does not say it closes', () => {
     const open = parcelOf(documentOf([], { vertices: marks(5), legs: [...legs, leg()], returnsToStart: false }))
     expect([open.vertices.length, open.returnsToStart]).toEqual([5, false])
   })
+  describe('when the last corner has only a description', () => {
+    const legs = [leg('10°', '50,00'), leg('100°', '60,00'), leg('190°', '50,00'), leg('280°', '60,00')]
+    const START = 'marco de madeira cravado na barra do córrego'
+    const ending = (last: RawReading['vertices'][number], patch: Partial<RawReading> = {}, start = START) =>
+      parcelOf(documentOf([], { vertices: [vertex(start), vertex('outro marco'), vertex('outro marco'), vertex('outro marco'), last], legs: [...legs, leg()], ...patch }))
+
+    it.each([
+      'marco onde teve início', 'ponto de partida', 'PONTO INICIAL', 'marco do começo', 'marco onde começou', 'ponto de início desta descrição',
+      'marco inicial, cravado na barra do córrego', 'onde teve início a presente descrição',
+    ])('"%s" is the first corner again', (label) => {
+      const p = ending(vertex(label))
+      expect([p.vertices.length, p.returnsToStart]).toEqual([4, true])
+    })
+    it('a number the first corner also has does not make it another one', () => {
+      expect(ending(vertex('marco 1, onde teve início'), {}, 'marco nº 01').vertices).toHaveLength(4)
+    })
+    it.each([
+      'marco cravado na cerca', 'marco no início da estrada', 'marco onde começa a cerca', 'marco junto ao ponto de partida', 'marco 5, a 20 m do marco inicial', 'marco da Fazenda Partida',
+    ])('"%s" is one more corner', (label) => expect(ending(vertex(label)).vertices).toHaveLength(5))
+    it('stays a corner when it has a coordinate, a stretch after it, or a document that does not close', () => {
+      const back = 'marco onde teve início'
+      expect(ending(vertex(back, '7.642.905,16', '412.318,42')).vertices).toHaveLength(5)
+      expect(ending(vertex(back), { legs: [...legs, leg('300°', '10,00')] }).vertices).toHaveLength(5)
+      expect(ending(vertex(back), { returnsToStart: false }).vertices).toHaveLength(5)
+    })
+  })
   it('counts a last stretch that only follows a stream', () => {
     const vertices = ['1', '2', '3'].map((n) => vertex(n))
     const legs = [leg('10°', '50,00'), leg('100°', '60,00'), leg(undefined, undefined, { follows: 'watercourse' })]

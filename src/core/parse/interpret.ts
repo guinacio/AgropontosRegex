@@ -3,7 +3,7 @@ import { modeOf } from '../model/values.ts'
 import { parseBearing, parseGeographic } from './angle.ts'
 import { parseArea } from './area.ts'
 import { detectMark, parseDecimal, type DecimalMark } from './decimal.ts'
-import { parseCalculation, parseDatum, parseZone } from './reference.ts'
+import { namesStart, parseCalculation, parseDatum, parseZone } from './reference.ts'
 
 /** What the user can override when the document is silent or wrong. */
 export type InterpretOptions = {
@@ -109,16 +109,21 @@ export function interpret(raw: RawReading, options: InterpretOptions = {}): Parc
   let closes = raw.returnsToStart
   const name = first?.label?.text.trim()
   const named = source.filter((v) => v.label?.text.trim() === name).length
+  const lastName = last?.label?.text.trim()
+  const couldRepeat = source.length > 3 && first && last && lastName && blank(legsRaw[source.length - 1])
   // When every corner is called "marco", only the document can say that the last one is the first.
-  if (source.length > 3 && first && name && name === last!.label?.text.trim() && (raw.returnsToStart || named === 2) && blank(legsRaw[source.length - 1])) {
+  if (couldRepeat && name === lastName && (raw.returnsToStart || named === 2)) {
     const read = (p: Printed | null, isA: boolean) => (present(p) ? (geographic ? (isA ? readers.longitude : readers.latitude) : metres)(p.text) : null)
     const near = (p: Printed | null, q: Printed | null, isA: boolean) => {
       const [s, t] = [read(p, isA), read(q, isA)]
       return !s || !t || Math.abs(s.value - t.value) <= 1.5 * Math.max(s.step, t.step)
     }
     // The same name in another place is a disagreement to show, not a repetition to drop.
-    closes = near(first.first, last!.first, aFirst) && near(first.second, last!.second, !aFirst)
+    closes = near(first.first, last.first, aFirst) && near(first.second, last.second, !aFirst)
     if (closes) source = source.slice(0, -1)
+  } else if (couldRepeat && raw.returnsToStart && !present(last.first) && !present(last.second) && namesStart(lastName, name ?? '')) {
+    // Without names, the text returns to "o marco onde teve início".
+    source = source.slice(0, -1)
   }
 
   // An open traverse ends at one more corner than it has legs. A list of coordinates already names every corner.
