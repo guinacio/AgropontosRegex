@@ -1,0 +1,361 @@
+{
+ "provenance": {
+  "kind": "model",
+  "date": "2026-12-24",
+  "model": "claude-opus-5-6",
+  "promptVersion": "2026-12-23.2"
+ },
+ "reading": {
+  "vertices": [
+   {
+    "label": {
+     "text": "marco de madeira cravado na barra do córrego da Onça",
+     "box": {
+      "page": 1,
+      "x": 0.4430067775723968,
+      "y": 0.17777777777777778,
+      "w": 0.44793592113370295,
+      "h": 0.015250544662309351
+     },
+     "legible": "clear"
+    },
+    "first": null,
+    "second": null,
+    "order": null,
+    "altitude": null
+   },
+   {
+    "label": {
+     "text": "outro marco",
+     "box": {
+      "page": 1,
+      "x": 0.7011706715958103,
+      "y": 0.2252723311546841,
+      "w": 0.12939001848428833,
+      "h": 0.01263616557734204
+     },
+     "legible": "clear"
+    },
+    "first": null,
+    "second": null,
+    "order": null,
+    "altitude": null
+   },
+   {
+    "label": {
+     "text": "outro marco",
+     "box": {
+      "page": 1,
+      "x": 0.49722735674676527,
+      "y": 0.2740740740740741,
+      "w": 0.12939001848428838,
+      "h": 0.01263616557734204
+     },
+     "legible": "clear"
+    },
+    "first": null,
+    "second": null,
+    "order": null,
+    "altitude": null
+   },
+   {
+    "label": {
+     "text": "outro marco",
+     "box": {
+      "page": 1,
+      "x": 0.4540973505853358,
+      "y": 0.32200435729847493,
+      "w": 0.12939001848428838,
+      "h": 0.01263616557734204
+     },
+     "legible": "clear"
+    },
+    "first": null,
+    "second": null,
+    "order": null,
+    "altitude": null
+   },
+   {
+    "label": {
+     "text": "outro marco",
+     "box": {
+      "page": 1,
+      "x": 0.15157116451016636,
+      "y": 0.371677559912854,
+      "w": 0.12939001848428835,
+      "h": 0.012636165577342096
+     },
+     "legible": "clear"
+    },
+    "first": null,
+    "second": null,
+    "order": null,
+    "altitude": null
+   },
+   {
+    "label": {
+     "text": "outro marco",
+     "box": {
+      "page": 1,
+      "x": 0.6327788046826864,
+      "y": 0.39172113289760346,
+      "w": 0.12939001848428833,
+      "h": 0.012636165577342096
+     },
+     "legible": "clear"
+    },
+    "first": null,
+    "second": null,
+    "order": null,
+    "altitude": null
+   },
+   {
+    "label": {
+     "text": "marco onde teve início",
+     "box": {
+      "page": 1,
+      "x": 0.8367221195317314,
+      "y": 0.4152505446623094,
+      "w": 0.057917436845348114,
+      "h": 0.01220043572984747
+     },
+     "legible": "clear"
+    },
+    "first": null,
+    "second": null,
+    "order": null,
+    "altitude": null
+   }
+  ],
+  "legs": [
+   {
+    "bearing": {
+     "text": "77° SO",
+     "box": {
+      "page": 1,
+      "x": 0.5958102279728897,
+      "y": 0.20261437908496732,
+      "w": 0.06900800985828714,
+      "h": 0.01307189542483661
+     },
+     "legible": "clear"
+    },
+    "distance": {
+     "text": "511,50 metros",
+     "box": {
+      "page": 1,
+      "x": 0.7282809611829945,
+      "y": 0.20130718954248367,
+      "w": 0.1521873074553296,
+      "h": 0.014379084967320266
+     },
+     "legible": "clear"
+    },
+    "neighbour": {
+     "text": "terras da Fazenda Bom Retiro",
+     "box": {
+      "page": 1,
+      "x": 0.3031423290203327,
+      "y": 0.22701525054466232,
+      "w": 0.3222427603203943,
+      "h": 0.013943355119825696
+     },
+     "legible": "clear"
+    },
+    "follows": "line"
+   },
+   {
+    "bearing": {
+     "text": "85° NO",
+     "box": {
+      "page": 1,
+      "x": 0.37030191004313,
+      "y": 0.2522875816993464,
+      "w": 0.06900800985828714,
+      "h": 0.01263616557734204
+     },
+     "legible": "clear"
+    },
+    "distance": {
+     "text": "304,00 metros",
+     "box": {
+      "page": 1,
+      "x": 0.5126309303758472,
+      "y": 0.25054466230936817,
+      "w": 0.15711645101663585,
+      "h": 0.014379084967320266
+     },
+     "legible": "clear"
+    },
+    "neighbour": {
+     "text": "terras da Fazenda Bom Retiro",
+     "box": {
+      "page": 1,
+      "x": 0.10166358595194085,
+      "y": 0.2758169934640523,
+      "w": 0.32224276032039434,
+      "h": 0.014379084967320266
+     },
+     "legible": "clear"
+    },
+    "follows": "line"
+   },
+   {
+    "bearing": {
+     "text": "12° NO",
+     "box": {
+      "page": 1,
+      "x": 0.1361675908810844,
+      "y": 0.30152505446623096,
+      "w": 0.06839186691312385,
+      "h": 0.01263616557734204
+     },
+     "legible": "clear"
+    },
+    "distance": {
+     "text": "426,00 metros",
+     "box": {
+      "page": 1,
+      "x": 0.26247689463955637,
+      "y": 0.29978213507625273,
+      "w": 0.15773259396179917,
+      "h": 0.014379084967320266
+     },
+     "legible": "clear"
+    },
+    "neighbour": {
+     "text": "terras do Sítio Palmital",
+     "box": {
+      "page": 1,
+      "x": 0.10227972889710413,
+      "y": 0.3233115468409586,
+      "w": 0.2754158964879852,
+      "h": 0.014379084967320266
+     },
+     "legible": "clear"
+    },
+    "follows": "line"
+   },
+   {
+    "bearing": {
+     "text": "48° NE",
+     "box": {
+      "page": 1,
+      "x": 0.10289587184226741,
+      "y": 0.34901960784313724,
+      "w": 0.06777572396796057,
+      "h": 0.01263616557734204
+     },
+     "legible": "clear"
+    },
+    "distance": {
+     "text": "388,00 metros",
+     "box": {
+      "page": 1,
+      "x": 0.24029574861367836,
+      "y": 0.34727668845315907,
+      "w": 0.15403573629081946,
+      "h": 0.01437908496732021
+     },
+     "legible": "clear"
+    },
+    "neighbour": {
+     "text": "a estrada de Vila Nova",
+     "box": {
+      "page": 1,
+      "x": 0.62969808995687,
+      "y": 0.3437908496732026,
+      "w": 0.2532347504621072,
+      "h": 0.01350762527233118
+     },
+     "legible": "clear"
+    },
+    "follows": "unknown"
+   },
+   {
+    "bearing": {
+     "text": "81° SE",
+     "box": {
+      "page": 1,
+      "x": 0.5988909426987061,
+      "y": 0.3686274509803922,
+      "w": 0.06839186691312382,
+      "h": 0.01263616557734204
+     },
+     "legible": "clear"
+    },
+    "distance": {
+     "text": "472,50 metros",
+     "box": {
+      "page": 1,
+      "x": 0.7313616759088108,
+      "y": 0.36688453159041395,
+      "w": 0.1521873074553296,
+      "h": 0.014379084967320266
+     },
+     "legible": "clear"
+    },
+    "neighbour": {
+     "text": "a estrada de Vila Nova",
+     "box": {
+      "page": 1,
+      "x": 0.3049907578558225,
+      "y": 0.3934640522875817,
+      "w": 0.252618607516944,
+      "h": 0.013943355119825696
+     },
+     "legible": "clear"
+    },
+    "follows": "unknown"
+   },
+   {
+    "bearing": null,
+    "distance": {
+     "text": "701,00 metros",
+     "box": {
+      "page": 1,
+      "x": 0.5828712261244609,
+      "y": 0.41612200435729846,
+      "w": 0.15341959334565625,
+      "h": 0.014379084967320266
+     },
+     "legible": "clear"
+    },
+    "neighbour": {
+     "text": "córrego da Onça",
+     "box": {
+      "page": 1,
+      "x": 0.1645101663585952,
+      "y": 0.41873638344226577,
+      "w": 0.1719038817005545,
+      "h": 0.014814814814814836
+     },
+     "legible": "clear"
+    },
+    "follows": "watercourse"
+   },
+   {
+    "bearing": null,
+    "distance": null,
+    "neighbour": null,
+    "follows": "unknown"
+   }
+  ],
+  "datum": null,
+  "meridianOrZone": null,
+  "area": {
+   "text": "19,53 alqueires",
+   "box": {
+    "page": 1,
+    "x": 0.7067159581022797,
+    "y": 0.13028322440087145,
+    "w": 0.1719038817005546,
+    "h": 0.014379084967320266
+   },
+   "legible": "clear"
+  },
+  "perimeter": null,
+  "calculationNote": null,
+  "returnsToStart": true
+ }
+}

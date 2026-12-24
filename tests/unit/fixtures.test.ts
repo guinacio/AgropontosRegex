@@ -55,3 +55,8 @@ test('rumos-1978 gives a shape with no place, and says what could not be checked
 })
 
 test('not-a-matricula gives nothing', () => expect(open('not-a-matricula').parcel.vertices).toEqual([]))
+
+test('two-pages prints each corner once, the first seven on page 1', () => {
+  const pages = open('two-pages').reading.vertices.map((v) => v.label?.box?.page)
+  expect(pages).toEqual([1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2])
+})
